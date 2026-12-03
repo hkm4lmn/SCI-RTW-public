@@ -1,97 +1,180 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { api } from "../api.js";
-import { getLabel } from "../constants/labelMaps.js";
-import { BarList, ColumnChart, SplitBar } from "./charts.jsx";
+import { ActivityChart, BarList, Gauge } from "./charts.jsx";
+import DateRangePicker, { presetRange } from "./DateRangePicker.jsx";
+import Icon from "./icons.jsx";
 
-const WEEKS_SHOWN = 8;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const REVIEW_WEEKS = 12;
 const CONFIDENCE_LEVELS = ["High", "Moderate", "Low"];
 const CONFIDENCE_TONES = { High: "strong", Moderate: "medium", Low: "light" };
+const shortDate = (d) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const longDate = (d) => d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const inRange = (h, r) => {
+  const t = new Date(h.timestamp).getTime();
+  return t >= r.from.getTime() && t <= r.to.getTime();
+};
 
-// Saved assessments per week for the last WEEKS_SHOWN weeks, oldest first.
-function weeklyCounts(history) {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  const weeks = Array.from({ length: WEEKS_SHOWN }, (_, i) => {
-    const to = new Date(end.getTime() - (WEEKS_SHOWN - 1 - i) * 7 * DAY_MS);
-    const from = new Date(to.getTime() - 7 * DAY_MS + 1);
-    return { from, to, value: 0 };
-  });
+// Saved assessments per week (periods up to about 14 weeks) or per calendar
+// month (longer periods) across the chosen range, oldest first.
+function activity(history, range) {
+  const span = (range.to - range.from) / DAY_MS;
+  let buckets;
+  if (span <= 100) {
+    const n = Math.max(1, Math.ceil(span / 7));
+    buckets = Array.from({ length: n }, (_, i) => {
+      const to = new Date(range.to.getTime() - (n - 1 - i) * 7 * DAY_MS);
+      const from = new Date(Math.max(range.from.getTime(), to.getTime() - 7 * DAY_MS + 1));
+      return { from, to, label: shortDate(from), title: `${shortDate(from)} to ${shortDate(to)}` };
+    });
+  } else {
+    buckets = [];
+    let cursor = new Date(range.from.getFullYear(), range.from.getMonth(), 1);
+    while (cursor <= range.to) {
+      const next = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      const multiYear = range.from.getFullYear() !== range.to.getFullYear();
+      buckets.push({
+        from: new Date(Math.max(cursor, range.from)), to: new Date(Math.min(next - 1, range.to)),
+        label: cursor.toLocaleDateString(undefined, multiYear ? { month: "short", year: "2-digit" } : { month: "short" }),
+        title: cursor.toLocaleDateString(undefined, { month: "long", year: "numeric" }),
+      });
+      cursor = next;
+    }
+  }
+  const points = buckets.map((b) => ({ ...b, value: 0 }));
   history.forEach((h) => {
     const t = new Date(h.timestamp).getTime();
-    const week = weeks.find((w) => t >= w.from.getTime() && t <= w.to.getTime());
-    if (week) week.value += 1;
+    const bucket = points.find((b) => t >= b.from.getTime() && t <= b.to.getTime());
+    if (bucket) bucket.value += 1;
   });
-  const short = (d) => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  return weeks.map((w) => ({
-    label: short(w.from),
-    title: `Week of ${short(w.from)} to ${short(w.to)}`,
-    value: w.value,
-  }));
+  return { points, periodName: span <= 100 ? "week" : "month" };
+}
+// One row per patient: their latest assessment and when a review falls due.
+function reviewsDue(history) {
+  const latest = new Map();
+  history.forEach((h) => {
+    const seen = latest.get(h.patient.id);
+    if (!seen || new Date(h.timestamp) > new Date(seen.timestamp)) latest.set(h.patient.id, h);
+  });
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const all = [...latest.values()].map((h) => {
+    const last = new Date(h.timestamp);
+    return { h, last, due: new Date(last.getTime() + REVIEW_WEEKS * 7 * DAY_MS) };
+  });
+  return {
+    upcoming: all.filter((r) => r.due >= today).sort((a, b) => a.due - b.due).slice(0, 4),
+    overdue: all.filter((r) => r.due < today && today - r.due <= 28 * DAY_MS).length,
+  };
 }
 
-export default function Dashboard({ history, onNavigate }) {
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning," : hour < 18 ? "Good afternoon," : "Good evening,";
+}
+
+function initials(name) {
+  return (name || "?").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !["bin", "binti"].includes(w))
+    .slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+}
+
+// A stable tint per patient, so the same patient keeps the same colour.
+const TINTS = ["blue", "teal", "violet", "slate"];
+const tint = (id) => TINTS[id % TINTS.length];
+
+function StatCard({ icon, label, value, foot, trend, featured = false }) {
+  return (
+    <div className={`stat-card ${featured ? "featured" : ""}`}>
+      <div className="stat-top">
+        <span className="label">{label}</span>
+        <span className="stat-icon" aria-hidden="true"><Icon name={icon} size={17} /></span>
+      </div>
+      <div className="value">{value}</div>
+      <div className="stat-foot">
+        <span className="foot">{foot}</span>
+        {trend && <span className={`trend ${trend.tone || ""}`}>{trend.text}</span>}
+      </div>
+    </div>
+  );
+}
+
+export default function Dashboard({ history, user, onNavigate, onViewHistory }) {
   const [modelInfo, setModelInfo] = useState(null);
   const [error, setError] = useState(null);
+  const earliest = useMemo(() => history.reduce((min, h) => {
+    const t = new Date(h.timestamp);
+    return !min || t < min ? t : min;
+  }, null), [history]);
+  const [range, setRange] = useState(() => ({ key: "3m", ...presetRange("3m") }));
 
   useEffect(() => {
     api.modelInfo().then(setModelInfo).catch((e) => setError(e.message));
   }, []);
 
-  const total = history.length;
-  const rtwCount = history.filter((h) => h.result.rtw_status === "RTW").length;
-  const patientCount = new Set(history.map((h) => h.patient.id)).size;
-  const l1 = modelInfo?.layer1?.models_compared?.xgboost;
-  const bands = modelInfo?.layer1?.evaluation?.confidence_bands || [];
+  const shown = history.filter((h) => inRange(h, range));
+  const total = shown.length;
+  const rtwCount = shown.filter((h) => h.result.rtw_status === "RTW").length;
+  const perPatient = new Map();
+  shown.forEach((h) => perPatient.set(h.patient.id, (perPatient.get(h.patient.id) || 0) + 1));
+  const patientCount = perPatient.size;
+  const reassessed = [...perPatient.values()].filter((n) => n > 1).length;
 
+  // The same length of time just before the chosen period, for the change figure.
+  const length = range.to - range.from;
+  const before = { from: new Date(range.from.getTime() - length - 1), to: new Date(range.from.getTime() - 1) };
+  const previous = history.filter((h) => inRange(h, before)).length;
+  const change = previous ? Math.round(((total - previous) / previous) * 100) : null;
+
+  const l1 = modelInfo?.layer1?.models_compared?.xgboost;
+  const nTest = modelInfo?.layer1?.evaluation?.n_test;
+  const bands = modelInfo?.layer1?.evaluation?.confidence_bands || [];
   const confidenceItems = CONFIDENCE_LEVELS.map((level) => {
     const band = bands.find((b) => b.level === level);
     return {
       label: level,
-      value: history.filter((h) => h.result.confidence?.level === level).length,
+      value: shown.filter((h) => h.result.confidence?.level === level).length,
       tone: CONFIDENCE_TONES[level],
       note: band ? `right ${Math.round(band.accuracy * 100)}% of the time in testing` : null,
     };
   });
 
+  const { points, periodName } = activity(history, range);
+  const reviews = reviewsDue(history);
   return (
-    <div>
-      <div className="page-header with-action">
+    <div className="dashboard">
+      <div className="greeting-row">
         <div>
-          <h2>Clinical Prediction Dashboard</h2>
-          <p>Return-to-work predictions for spinal cord injury patients, from all saved assessments.</p>
+          <p className="greeting">{greeting()}</p>
+          <h2 className="greeting-name">{user.full_name}</h2>
         </div>
-        <button className="btn primary" onClick={() => onNavigate("predict")}>New prediction</button>
+        <div className="greeting-actions">
+          <DateRangePicker value={range} earliest={earliest} onChange={setRange} />
+          <button className="btn primary" onClick={() => onNavigate("predict")}>New prediction</button>
+        </div>
       </div>
 
-      <div className="disclaimer">
-        This tool is designed to assist clinical decision-making and should not replace
-        professional medical judgment. Predictions should be interpreted alongside a
-        comprehensive patient assessment.
-      </div>
+      <p className="disclaimer">
+        Predictions support clinical judgment and do not replace it. Read them alongside a full patient assessment.
+      </p>
 
       <div className="stat-row">
-        <div className="stat-card">
-          <div className="label">Saved assessments</div>
-          <div className="value">{total}</div>
-        </div>
-        <div className="stat-card">
-          <div className="label">Patients assessed</div>
-          <div className="value">{total ? patientCount : "—"}</div>
-        </div>
-        <div className="stat-card">
-          <div className="label">Positive RTW predictions</div>
-          <div className="value">{total ? rtwCount : "—"}</div>
-        </div>
-        <div className="stat-card">
-          <div className="label">Model test accuracy (Layer 1)</div>
-          <div className="value">{l1 ? `${Math.round(l1.accuracy * 100)}%` : "…"}</div>
-        </div>
+        <StatCard icon="clipboard" label="Saved assessments" value={total}
+                  foot={`${previous} in the period before`}
+                  trend={change !== null ? { text: `${change >= 0 ? "+" : ""}${change}%`, tone: change >= 0 ? "up" : "down" } : null} />
+        <StatCard icon="patients" label="Patients assessed" value={total ? patientCount : "–"} featured
+                  foot={`${reassessed} assessed more than once`} />
+        <StatCard icon="check" label="Likely to return" value={total ? rtwCount : "–"}
+                  foot="predicted RTW within 10 years"
+                  trend={total ? { text: `${Math.round((rtwCount / total) * 100)}%` } : null} />
+        <StatCard icon="target" label="Model accuracy (Layer 1)"
+                  value={l1 ? `${(l1.accuracy * 100).toFixed(1)}%` : "…"}
+                  foot={nTest ? `on ${nTest.toLocaleString()} test patients` : "on held-out test patients"}
+                  trend={l1?.roc_auc ? { text: `AUC ${l1.roc_auc.toFixed(2)}` } : null} />
       </div>
 
       {error && <div className="error-banner">Couldn't load model info: {error}</div>}
 
-      {total === 0 ? (
+      {history.length === 0 ? (
         <div className="panel">
           <div className="empty-state">
             <p>No assessments have been saved yet.</p>
@@ -100,68 +183,107 @@ export default function Dashboard({ history, onNavigate }) {
         </div>
       ) : (
         <>
-          <div className="panel-grid">
-            <div className="panel">
-              <h3>Predicted outcomes</h3>
-              <p className="sub">Share of saved assessments predicted to return to work within 10 years.</p>
-              <SplitBar parts={[
-                { label: "Likely to return", value: rtwCount, tone: "rtw" },
-                { label: "Unlikely to return", value: total - rtwCount, tone: "non-rtw" },
-              ]} />
-            </div>
-            <div className="panel">
-              <h3>How confident the predictions are</h3>
-              <p className="sub">Saved assessments by confidence level.</p>
-              <BarList items={confidenceItems} />
-            </div>
-          </div>
-
-          <div className="panel">
-            <h3>Assessments per week</h3>
-            <p className="sub">Saved assessments over the last {WEEKS_SHOWN} weeks. Each label is the first day of the week.</p>
-            <ColumnChart points={weeklyCounts(history)} />
-          </div>
-
-          <div className="panel">
-            <div className="panel-toolbar">
-              <div>
-                <h3>Recent assessments</h3>
-                <p className="sub" style={{ margin: 0 }}>Last {Math.min(total, 5)} saved predictions.</p>
+          <div className="dash-grid two">
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Predicted outcomes</h3>
+                <button className="btn pill" onClick={() => onNavigate("history")}>
+                  View details <Icon name="arrow" size={14} />
+                </button>
               </div>
-              <button className="btn ghost" onClick={() => onNavigate("history")}>View all history</button>
-            </div>
-            <div className="table-scroll">
-              <table className="history">
-                <thead>
-                  <tr>
-                    <th>Patient</th>
-                    <th>Age at injury</th>
-                    <th>AIS Grade</th>
-                    <th>RTW Prediction</th>
-                    <th>Probability</th>
-                    <th>Confidence</th>
-                    <th>Timing</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {history.slice(0, 5).map((h) => (
-                    <tr key={h.id}>
-                      <td>{h.patient.patient_code}</td>
-                      <td>{h.input.age_at_injury}</td>
-                      <td>{getLabel("aisgrade_discharge", h.input.aisgrade_discharge)}</td>
-                      <td>
-                        <span className={`pill ${h.result.rtw_status === "RTW" ? "rtw" : "non-rtw"}`}>
-                          {h.result.rtw_status}
-                        </span>
-                      </td>
-                      <td>{Math.round(h.result.rtw_probability * 100)}%</td>
-                      <td>{h.result.confidence?.level || "—"}</td>
-                      <td>{h.result.rtw_timing || "—"}</td>
-                    </tr>
+              {total === 0 ? (
+                <p className="period-empty">No assessments were saved in this period.</p>
+              ) : (
+              <div className="outcome-body">
+                <Gauge value={rtwCount / total} label="likely to return" detail={`${rtwCount} of ${total} assessments`} />
+                <div className="outcome-legend">
+                  <div className="legend-row">
+                    <span className="dot likely" /> <span className="name">Likely to return</span>
+                    <strong>{rtwCount}</strong><span className="share">{Math.round((rtwCount / total) * 100)}%</span>
+                  </div>
+                  <div className="legend-row">
+                    <span className="dot unlikely" /> <span className="name">Unlikely to return</span>
+                    <strong>{total - rtwCount}</strong>
+                    <span className="share">{Math.round(((total - rtwCount) / total) * 100)}%</span>
+                  </div>
+                  <p className="legend-head">By confidence</p>
+                  <BarList items={confidenceItems} />
+                </div>
+              </div>
+              )}
+            </section>
+
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Assessment activity</h3>
+                <span className="panel-meta mono">per {periodName}</span>
+              </div>
+              <ActivityChart key={`${range.from.getTime()}-${range.to.getTime()}`} points={points} periodName={periodName} />
+            </section>
+          </div>
+
+          <div className="dash-grid two">
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Recent assessments</h3>
+                <button className="btn pill" onClick={() => onNavigate("history")}>
+                  View all <Icon name="arrow" size={14} />
+                </button>
+              </div>
+              {total === 0 && <p className="period-empty">No assessments were saved in this period.</p>}
+              <ul className="recent-list">
+                {shown.slice(0, 5).map((h) => (
+                  <li key={h.id}>
+                    <button className="recent-row" onClick={() => onViewHistory(h.patient.id)}>
+                      <span className={`avatar-tile ${tint(h.patient.id)}`} aria-hidden="true">
+                        {initials(h.patient.full_name)}
+                      </span>
+                      <span className="who">
+                        <strong>{h.patient.full_name}</strong>
+                        <span className="mono">{h.patient.patient_code}</span>
+                      </span>
+                      <span className={`pill ${h.result.rtw_status === "RTW" ? "rtw" : "non-rtw"}`}>
+                        {h.result.rtw_status === "RTW" ? "Likely" : "Unlikely"}
+                      </span>
+                      <span className="figure">
+                        <strong>{Math.round(h.result.rtw_probability * 100)}%</strong>
+                        <span className="mono">{h.result.rtw_timing || "–"}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="panel panel-blue">
+              <div className="panel-head">
+                <h3>Reviews due</h3>
+                <button className="btn pill light" onClick={() => onNavigate("patients")}>
+                  View all <Icon name="arrow" size={14} />
+                </button>
+              </div>
+              <p className="sub">Suggested {REVIEW_WEEKS} weeks after each patient's latest assessment.</p>
+              {reviews.upcoming.length === 0 ? (
+                <p className="timeline-empty">No reviews due in the coming weeks.</p>
+              ) : (
+                <ol className="timeline">
+                  {reviews.upcoming.map((r) => (
+                    <li key={r.h.patient.id}>
+                      <span className="timeline-dot" aria-hidden="true" />
+                      <button className="timeline-item" onClick={() => onViewHistory(r.h.patient.id)}>
+                        <strong className="mono">{longDate(r.due)}</strong>
+                        <span>{r.h.patient.full_name}, last assessed {shortDate(r.last)}</span>
+                      </button>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </ol>
+              )}
+              <p className="review-summary">
+                {reviews.overdue === 0
+                  ? "No reviews overdue in the last 4 weeks."
+                  : `${reviews.overdue} review${reviews.overdue === 1 ? "" : "s"} overdue in the last 4 weeks.`}
+              </p>
+            </section>
           </div>
         </>
       )}

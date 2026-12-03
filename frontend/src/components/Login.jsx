@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
+import Icon from "./icons.jsx";
 
 const REGISTER_ROLES = [
   { value: "doctor", label: "Doctor" },
@@ -56,8 +57,10 @@ export default function Login({ onSignedIn }) {
   return (
     <div>
       <div className="auth-brand">
-        <h1>SCI-RTW Predict</h1>
-        <p>Return-to-work decision support for spinal cord injury rehabilitation</p>
+        <div className="mark" aria-hidden="true"><Icon name="spine" /></div>
+        <h1>Spinal Cord Injury Return-to-Work Prediction System</h1>
+        <p className="short-name">SCI-RTW Predict</p>
+        <p>Estimates whether a patient with a spinal cord injury is likely to return to work, and when, to support rehabilitation planning.</p>
       </div>
 
       <div className="model-tabs">

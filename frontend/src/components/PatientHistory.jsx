@@ -112,7 +112,7 @@ export default function PatientHistory({ history, role, initialPatientId, onChan
                       onChange={(e) => setPatientFilter(e.target.value)}>
                 <option value="">All patients</option>
                 {patientsInHistory.map((p) => (
-                  <option key={p.id} value={p.id}>{p.patient_code} — {p.full_name}</option>
+                  <option key={p.id} value={p.id}>{p.full_name} ({p.patient_code})</option>
                 ))}
               </select>
             </div>
@@ -134,10 +134,10 @@ export default function PatientHistory({ history, role, initialPatientId, onChan
             <tbody>
               {shown.map((h) => (
                 <tr key={h.id}>
-                  <td>{new Date(h.timestamp).toLocaleString()}</td>
-                  {!isPatient && <td>{h.patient.patient_code} — {h.patient.full_name}</td>}
+                  <td className="nowrap">{new Date(h.timestamp).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</td>
+                  {!isPatient && <td><span className="code">{h.patient.patient_code}</span>{h.patient.full_name}</td>}
                   <td>{h.input.age_at_injury}</td>
-                  <td>{getLabel("aisgrade_discharge", h.input.aisgrade_discharge)}</td>
+                  <td>{getLabel("aisgrade_discharge", h.input.aisgrade_discharge).split(" (")[0]}</td>
                   <td>{getLabel("neuro_level_discharge", h.input.neuro_level_discharge)}</td>
                   <td>
                     <span className={`pill ${h.result.rtw_status === "RTW" ? "rtw" : "non-rtw"}`}>

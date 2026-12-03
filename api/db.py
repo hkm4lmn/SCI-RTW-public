@@ -154,6 +154,10 @@ ADDED_COLUMNS = [
     ("prediction_reports", "recommendations_json", "TEXT"),
     ("users", "must_change_password", "INTEGER NOT NULL DEFAULT 0"),
     ("predictions", "model_version", "TEXT"),
+    # Own-profile details (My profile page).
+    ("users", "email", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "phone", "TEXT NOT NULL DEFAULT ''"),
+    ("users", "avatar", "TEXT"),  # small square JPEG/PNG/WebP as a data URL
 ]
 
 

@@ -65,6 +65,9 @@ export const api = {
   },
   register: (data) => send("POST", "/auth/register", data),
   me: () => request("/auth/me"),
+  updateProfile: (data) => send("PATCH", "/auth/me", data),
+  setAvatar: (image) => send("PUT", "/auth/me/avatar", { image }),
+  removeAvatar: () => send("DELETE", "/auth/me/avatar"),
   changePassword: (current_password, new_password) =>
     send("POST", "/auth/change-password", { current_password, new_password }),
   logout: async () => {

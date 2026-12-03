@@ -102,8 +102,8 @@ export default function PredictionResults({
       <div className="panel">
         <h3>What drove this prediction</h3>
         <p className="sub">
-          How each entered value moved this patient's estimate up or down (XGBoost per-prediction
-          contributions). These reflect statistical patterns in the training data, not causes.
+          How each entered value moved this estimate. These are patterns in the training data,
+          not causes.
         </p>
         {factors.map((f) => {
           const up = f.effect === "increases";
@@ -111,7 +111,7 @@ export default function PredictionResults({
             <div className="factor-row" key={f.field}>
               <span className="fname">
                 <strong>{FIELD_LABELS[f.field] || f.field}</strong>
-                <span className="fvalue"> — {describeValue(f.field, f.value)}</span>
+                <span className="fvalue">{describeValue(f.field, f.value)}</span>
               </span>
               <span className={`effect ${up ? "up" : "down"}`}>
                 {up ? "Raises" : "Lowers"} RTW likelihood
@@ -131,8 +131,8 @@ export default function PredictionResults({
         <div className="panel">
           <h3>Suggested considerations</h3>
           <p className="sub">
-            Planning prompts for the care team, selected by fixed rules from this result. They
-            are not treatment recommendations and do not replace clinical judgment.
+            Prompts for care planning, chosen by fixed rules from this result. They are not treatment
+            recommendations.
           </p>
           {suggestions.map((s) => (
             <div className="suggestion" key={s.title}>

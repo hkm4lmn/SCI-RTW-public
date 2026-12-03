@@ -9,6 +9,8 @@ import ModelInsights from "./components/ModelInsights.jsx";
 import PatientHistory from "./components/PatientHistory.jsx";
 import UserAccounts from "./components/UserAccounts.jsx";
 import Icon from "./components/icons.jsx";
+import Profile from "./components/Profile.jsx";
+import UserMenu from "./components/UserMenu.jsx";
 
 // What each role can reach, per the proposal's use case diagram (Fig. 3.4).
 const CLINICIAN_NAV = [
@@ -27,8 +29,6 @@ const NAV_BY_ROLE = {
     { key: "insights", label: "Model Insights" },
   ],
 };
-
-const ROLE_LABELS = { doctor: "Doctor", therapist: "Therapist", patient: "Patient", admin: "Administrator" };
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -130,16 +130,20 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <h1>SCI-RTW Predict</h1>
-          <p>Clinical decision support</p>
+      <header className="topbar">
+        <div className="brand">
+          <div className="mark" aria-hidden="true"><Icon name="spine" /></div>
+          <div className="brand-text">
+            <strong>Spinal Cord Injury Return-to-Work Prediction System</strong>
+            <span>SCI-RTW Predict</span>
+          </div>
         </div>
-        <nav>
+        <nav className="app-nav" aria-label="Main">
           {navItems.map((item) => (
             <button
               key={item.key}
               className={page === item.key ? "active" : ""}
+              aria-current={page === item.key ? "page" : undefined}
               onClick={() => navigate(item.key)}
             >
               <Icon name={item.key} />
@@ -147,27 +151,36 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-footer">
-          <div className="sidebar-user">
-            <strong>{user.full_name}</strong>
-            <span>{ROLE_LABELS[user.role]}</span>
-          </div>
-          <button className="logout" onClick={logout}><Icon name="logout" />Log out</button>
-          <div className="api-status">
-            <span className={`status-dot ${apiStatus === "ok" ? "ok" : "down"}`} />
+        <div className={`api-status ${apiStatus}`} title={
+          apiStatus === "ok" ? "Model API connected" : apiStatus === "down" ? "API unreachable" : "Checking API…"}>
+          <span className="status-dot" />
+          <span className="api-text">
             {apiStatus === "checking" && "Checking API…"}
-            {apiStatus === "ok" && "Model API connected"}
+            {apiStatus === "ok" && "API connected"}
             {apiStatus === "down" && "API unreachable"}
-          </div>
+          </span>
         </div>
-      </aside>
+        <UserMenu
+          user={user}
+          active={page === "profile"}
+          onProfile={() => navigate("profile")}
+          onLogout={logout}
+        />
+      </header>
 
       <main className="main">
         {apiDownBanner}
-        {historyError && page !== "users" && page !== "insights" && (
+        {historyError && !["users", "insights", "profile"].includes(page) && (
           <div className="error-banner">Couldn't load prediction history: {historyError}</div>
         )}
-        {page === "dashboard" && <Dashboard history={history} onNavigate={navigate} />}
+        {page === "dashboard" && (
+          <Dashboard
+            history={history}
+            user={user}
+            onNavigate={navigate}
+            onViewHistory={(id) => { setHistoryPatientId(id); setPage("history"); }}
+          />
+        )}
         {page === "patients" && (
           <Patients
             onPredict={(id) => { setPredictPatientId(id); setPage("predict"); }}
@@ -189,6 +202,7 @@ export default function App() {
           />
         )}
         {page === "users" && <UserAccounts currentUser={user} />}
+        {page === "profile" && <Profile user={user} onUpdated={setUser} />}
       </main>
     </div>
   );

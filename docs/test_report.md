@@ -768,3 +768,22 @@ Layer 2 patients through the live HTTP path and finds the API's timing
 identical to the Random Forest applied as it was trained, for every
 patient Layer 1 sends to Layer 2. All 105 tests pass, and the browser
 walkthrough passes all 69 checks; screenshots 15 and 16 were retaken.
+
+### 6.12 The accuracy ceiling of the dataset
+
+Can Layer 1 reach 75%? `src/experiment_ceiling.py` gives XGBoost every
+Form I variable recorded by discharge at once (566 variables; identifiers,
+dates and the items collected only from 2016 left out), with 5-fold
+cross-validation on the training split. Results: `docs/ceiling_results.json`.
+
+| Layer | 14 deployed fields | + all 566 | + all 566, era-shuffled | Injured to 2010: 14 -> all |
+|---|---|---|---|---|
+| 1 | 69.2% | 71.0% | 68.7% | 65.9% -> 67.3% |
+| 2 | 63.9% | 64.7% | 63.4% | 58.3% -> 59.9% |
+
+Raw codes and an unweighted model, so the starting points sit above the
+deployed models; the runs are compared only with each other. Even with every
+usable variable the gain is under two points, and part of it comes from the
+era of the record (the era-shuffled control keeps most of it). 75% is not
+reachable from the NSCISC public data. Added to the fifth limitation in
+Chapter 5 (Section 5.5), and the third recommendation updated to match.

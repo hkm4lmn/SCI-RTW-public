@@ -1,0 +1,58 @@
+{
+  "n_extra_variables": 566,
+  "model": "XGBoost, raw codes, 5-fold CV on training split",
+  "layer1": {
+    "n_train": 13472,
+    "majority_class_share": 0.5393,
+    "deployed_fields": {
+      "mean": 0.6918,
+      "std": 0.0055
+    },
+    "all_extra_fields": {
+      "mean": 0.7098,
+      "std": 0.0044
+    },
+    "era_shuffled_control": {
+      "mean": 0.6868,
+      "std": 0.0073
+    },
+    "injured_to_2010": {
+      "n": 12017,
+      "deployed_fields": {
+        "mean": 0.6586,
+        "std": 0.0066
+      },
+      "all_extra_fields": {
+        "mean": 0.6726,
+        "std": 0.0103
+      }
+    }
+  },
+  "layer2": {
+    "n_train": 7265,
+    "majority_class_share": 0.5916,
+    "deployed_fields": {
+      "mean": 0.6392,
+      "std": 0.0061
+    },
+    "all_extra_fields": {
+      "mean": 0.6471,
+      "std": 0.0077
+    },
+    "era_shuffled_control": {
+      "mean": 0.6339,
+      "std": 0.0106
+    },
+    "injured_to_2010": {
+      "n": 5852,
+      "deployed_fields": {
+        "mean": 0.5827,
+        "std": 0.0045
+      },
+      "all_extra_fields": {
+        "mean": 0.5986,
+        "std": 0.007
+      }
+    }
+  }
+}

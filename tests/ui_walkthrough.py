@@ -64,7 +64,7 @@ def sign_in_admin(page):
     page.wait_for_selector("h2:has-text('User Accounts'), h1:has-text('Choose a new password')", timeout=15000)
     if page.locator("h1:has-text('Choose a new password')").count():
         check("default administrator password must be changed before anything else",
-              page.locator(".sidebar").count() == 0)
+              page.locator(".app-nav").count() == 0)
         field(page, "Current password").locator("input").fill(ADMIN_PASSWORD)
         page.fill("#new_password", ADMIN_NEW_PASSWORD)
         page.fill("#repeat_password", ADMIN_NEW_PASSWORD)
@@ -84,7 +84,7 @@ def check(name, cond):
 
 
 def nav_labels(page):
-    return page.locator(".sidebar nav button").all_inner_texts()
+    return page.locator(".app-nav button").all_inner_texts()
 
 
 def sign_in(page, username, password):
@@ -104,7 +104,7 @@ def register(page, full_name, username, role_label):
 
 
 def log_out(page):
-    page.click("button.logout")
+    page.click(".user-menu-button"); page.click(".user-menu-list button.logout")
     page.wait_for_selector(".auth-card")
 
 
@@ -112,11 +112,11 @@ def log_out(page):
 # file's header comment for why each was checked against the model first).
 RTW_LIKELY = dict(sex="Female", age=34, edu="Bachelor Degree", marital="Married",
                    employment="Working (competitive labor market)", cause="Fall",
-                   neuro="Lumbar L02", ais="D — Incomplete (motor preserved, most muscles ≥3)",
+                   neuro="Lumbar L02", ais="D: Incomplete (motor preserved, most key muscles grade 3 or more)",
                    complete="Paraplegia, incomplete", motor=90)
 RTW_UNLIKELY = dict(sex="Male", age=22, edu="8th grade or less", marital="Never Married (Single)",
                      employment="Unemployed", cause="Gunshot wound",
-                     neuro="Cervical C05", ais="A — Complete (no sensory/motor in S4-S5)",
+                     neuro="Cervical C05", ais="A: Complete (no sensory or motor function at S4-S5)",
                      complete="Tetraplegia, complete", motor=16)
 
 
@@ -149,7 +149,7 @@ def fill_patient(page, p):
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    page = browser.new_page(viewport={"width": 1400, "height": 900})
+    page = browser.new_page(viewport={"width": 1400, "height": 900}, reduced_motion="reduce")
     problems = []
     expected_statuses = set()  # auth failures this script triggers on purpose
     page.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
@@ -162,7 +162,7 @@ with sync_playwright() as p:
     # ================= TC01: login + role-based access =================
     page.goto(URL)
     page.wait_for_selector(".auth-card")
-    check("TC01 app opens on the sign-in screen, not the dashboard", page.locator(".sidebar").count() == 0)
+    check("TC01 app opens on the sign-in screen, not the dashboard", page.locator(".app-nav").count() == 0)
     settle(page)
     page.screenshot(path=f"{OUT}/01_login.png")
 
@@ -227,7 +227,7 @@ with sync_playwright() as p:
     page.screenshot(path=f"{OUT}/05_dashboard.png")
 
     # --- form: patient step + the 3 data-entry steps ---
-    page.click(".sidebar button:has-text('New Prediction')")
+    page.click(".app-nav button:has-text('New Prediction')")
     page.wait_for_selector("text=Patient profile")
     check("form has 4 steps (Patient + 3 data-entry)", page.locator(".step-tab").count() == 4)
     check("no Psychosocial step", page.locator(".step-tab", has_text="Psychosocial").count() == 0)
@@ -310,7 +310,7 @@ with sync_playwright() as p:
           "Consider early vocational rehabilitation referral" in first)
 
     # --- TC06: history is stored on the server ---
-    page.click(".sidebar button:has-text('Patient History')")
+    page.click(".app-nav button:has-text('Patient History')")
     page.wait_for_selector("table.history")
     rows = page.locator("table.history tbody tr")
     check("TC06 history lists both saved predictions",
@@ -319,8 +319,8 @@ with sync_playwright() as p:
     page.screenshot(path=f"{OUT}/12_history.png")
     page.reload()
     page.wait_for_selector("text=Model API connected")
-    check("TC01 session survives a page reload", page.locator(".sidebar").count() == 1)
-    page.click(".sidebar button:has-text('Patient History')")
+    check("TC01 session survives a page reload", page.locator(".app-nav").count() == 1)
+    page.click(".app-nav button:has-text('Patient History')")
     page.wait_for_selector("table.history")
     check("TC06 history persists after reload",
           page.locator("table.history tbody tr").filter(has_text=code_a).count() == 1)
@@ -350,8 +350,8 @@ with sync_playwright() as p:
           page.locator("button:has-text('Print report')").count() == 1)
     page.emulate_media(media="print")
     page.set_viewport_size({"width": 794, "height": 1123})  # A4 at 96 dpi
-    check("printed report leaves out the sidebar and buttons",
-          not page.locator(".sidebar").is_visible()
+    check("printed report leaves out the navigation and buttons",
+          not page.locator(".app-nav").is_visible()
           and not page.locator("button:has-text('Back to history')").is_visible())
     header = page.locator(".report-header")
     check("printed report is headed with the patient and who entered it",
@@ -364,7 +364,7 @@ with sync_playwright() as p:
     page.click("button:has-text('Back to history')")
 
     # --- FR2: manage patient profiles; link the patient's own account ---
-    page.click(".sidebar button:has-text('Patients')")
+    page.click(".app-nav button:has-text('Patients')")
     page.wait_for_selector("h2:has-text('Patient Profiles')")
     row = page.locator("table.history tbody tr", has_text=code_a)
     check("FR2 profile list shows the assessment count", row.locator("td").nth(3).inner_text() == "1")
@@ -382,7 +382,7 @@ with sync_playwright() as p:
     check("FR2 patient search filters the list", page.locator("table.history tbody tr").count() == 1)
 
     # --- Model insights ---
-    page.click(".sidebar button:has-text('Model Insights')")
+    page.click(".app-nav button:has-text('Model Insights')")
     page.wait_for_selector("table.metrics")
     settle(page)
     page.screenshot(path=f"{OUT}/15_insights_l1.png", full_page=True)
@@ -411,13 +411,13 @@ with sync_playwright() as p:
     settle(page)
     page.screenshot(path=f"{OUT}/16_insights_l2.png", full_page=True)
 
-    page.click(".sidebar button:has-text('Dashboard')")
+    page.click(".app-nav button:has-text('Dashboard')")
     page.wait_for_selector("text=Recent assessments")
     check("dashboard shows recent assessments", code_b in page.locator(".panel", has_text="Recent assessments").inner_text())
     settle(page)
     page.screenshot(path=f"{OUT}/17_dashboard_with_history.png")
     log_out(page)
-    check("TC01 logging out returns to the sign-in screen", page.locator(".sidebar").count() == 0)
+    check("TC01 logging out returns to the sign-in screen", page.locator(".app-nav").count() == 0)
 
     # ================= Patient: sees only their own results =================
     sign_in(page, PATIENT_USER, PASSWORD)

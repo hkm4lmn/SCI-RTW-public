@@ -1,7 +1,7 @@
 // Label lookups sourced from Data_Dictionary_Public_AR2021.pdf (NSCISC).
 // IMPORTANT: these maps are for DISPLAY ONLY. The actual valid dropdown
 // *values* always come live from GET /category-options (the exact strings
-// the trained model's encoder expects) — see api.js + PredictionForm.jsx.
+// the trained model's encoder expects); see api.js + PredictionForm.jsx.
 // getLabel() looks up a friendly label for whatever value the API returns,
 // and falls back gracefully for anything not explicitly mapped.
 //
@@ -73,11 +73,11 @@ export const LABEL_MAPS = {
   },
 
   aisgrade_discharge: {
-    "A": "A — Complete (no sensory/motor in S4-S5)",
-    "B": "B — Incomplete (sensory only preserved)",
-    "C": "C — Incomplete (motor preserved, most muscles <3)",
-    "D": "D — Incomplete (motor preserved, most muscles ≥3)",
-    "E": "E — Normal",
+    "A": "A: Complete (no sensory or motor function at S4-S5)",
+    "B": "B: Incomplete (sensory function only)",
+    "C": "C: Incomplete (motor preserved, most key muscles below grade 3)",
+    "D": "D: Incomplete (motor preserved, most key muscles grade 3 or more)",
+    "E": "E: Normal",
     // Legacy Frankel Grade numeric codes. No longer offered by the form: the
     // pipeline maps each to its AIS letter (see data_pipeline.py). Kept so a
     // prediction saved before that change still shows what was entered.

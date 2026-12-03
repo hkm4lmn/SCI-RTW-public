@@ -175,3 +175,112 @@ export function IntervalPlot({ rows, reference, min, max }) {
     </div>
   );
 }
+
+/**
+ * Half-ring gauge for one share of a whole (e.g. assessments predicted to
+ * return to work). The figure itself is printed in the middle.
+ */
+export function Gauge({ value, label, detail }) {
+  const share = Math.max(0, Math.min(1, value));
+  return (
+    <div className="gauge" role="img" aria-label={`${label}: ${pct(share)}${detail ? `, ${detail}` : ""}`}>
+      <svg viewBox="0 0 240 132" aria-hidden="true">
+        <defs>
+          <linearGradient id="gauge-fill" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="var(--viz-ink-2)" />
+            <stop offset="1" stopColor="var(--viz-ink-3)" />
+          </linearGradient>
+        </defs>
+        <path className="gauge-track" d="M22 120 A98 98 0 0 1 218 120" pathLength="100" />
+        <path className="gauge-value" d="M22 120 A98 98 0 0 1 218 120" pathLength="100"
+              style={{ strokeDasharray: `${share * 100} 100` }} />
+      </svg>
+      <div className="gauge-text">
+        <span className="gauge-figure">{Math.round(share * 100)}<small>%</small></span>
+        <span className="gauge-label">{label}</span>
+        {detail && <span className="gauge-detail">{detail}</span>}
+      </div>
+    </div>
+  );
+}
+
+// Smooth line through points (Catmull-Rom turned into cubic Bezier curves),
+// with control points kept inside the plot so the curve never dips below 0.
+function smoothPath(pts, floor) {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, Math.min(floor, p1[1] + (p2[1] - p0[1]) / 6)];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, Math.min(floor, p2[1] - (p3[1] - p1[1]) / 6)];
+    d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+/**
+ * Activity over time: a column per period with a smoothed line for the
+ * running average, and the latest period called out. `points` is
+ * [{label, title, value}] oldest first.
+ */
+export function ActivityChart({ points, unit = "assessments", periodName = "period", window = 3 }) {
+  const W = 640, H = 230, left = 34, right = 12, top = 40, bottom = 30;
+  const plotW = W - left - right, plotH = H - top - bottom;
+  const avg = points.map((_, i) => {
+    const slice = points.slice(Math.max(0, i - window + 1), i + 1);
+    return slice.reduce((s, p) => s + p.value, 0) / slice.length;
+  });
+  const peak = Math.max(...points.map((p) => p.value), 1);
+  const step = Math.max(1, Math.ceil(peak / 4));
+  const max = Math.ceil(peak / step) * step;
+  const slot = plotW / points.length;
+  const x = (i) => left + slot * (i + 0.5);
+  const y = (v) => top + plotH - (v / max) * plotH;
+  const line = smoothPath(avg.map((v, i) => [x(i), y(v)]), top + plotH);
+  const last = points.length - 1;
+  const callout = { x: x(last), y: y(avg[last]) };
+  const bubbleX = Math.min(Math.max(callout.x, left + 44), W - right - 44);
+  return (
+    <div className="activity-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img"
+           aria-label={points.map((p) => `${p.title}: ${p.value} ${unit}`).join(", ")}>
+        {Array.from({ length: max / step + 1 }, (_, i) => (
+          <g key={i} className="grid">
+            <line x1={left} x2={W - right} y1={y(i * step)} y2={y(i * step)} />
+            <text x={left - 10} y={y(i * step) + 4} textAnchor="end">{i * step}</text>
+          </g>
+        ))}
+        {points.map((p, i) => (
+          <g key={p.title} className={`bar-slot ${i === last ? "current" : ""}`}>
+            <title>{`${p.title}: ${p.value} ${unit}`}</title>
+            <rect className="hit" x={x(i) - slot / 2} y={top} width={slot} height={plotH} />
+            {p.value > 0 && (
+              <rect className="bar" x={x(i) - Math.min(14, slot * 0.22)} y={y(p.value)}
+                    width={Math.min(28, slot * 0.44)} height={y(0) - y(p.value)} rx="5" />
+            )}
+            <text className="axis-label" x={x(i)} y={H - 8} textAnchor="middle">{p.label}</text>
+          </g>
+        ))}
+        <path className="trend-line" d={line} pathLength="1" />
+        <g className="callout">
+          <line x1={callout.x} x2={callout.x} y1={callout.y} y2={y(0)} />
+          <circle cx={callout.x} cy={callout.y} r="6" />
+          <rect x={bubbleX - 42} y={callout.y - 44} width="84" height="32" rx="9" />
+          <text className="callout-value" x={bubbleX} y={callout.y - 30} textAnchor="middle">
+            {points[last].value}
+          </text>
+          <text className="callout-label" x={bubbleX} y={callout.y - 18} textAnchor="middle">
+            latest {periodName}
+          </text>
+        </g>
+      </svg>
+      <p className="chart-key">
+        <span className="key-bar" /> {unit} each {periodName}
+        <span className="key-line" /> {window}-{periodName} average
+      </p>
+    </div>
+  );
+}

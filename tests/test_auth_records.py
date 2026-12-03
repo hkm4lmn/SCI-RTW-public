@@ -459,3 +459,60 @@ def test_saved_prediction_records_which_model_produced_it(client, doctor_headers
         conn.commit()
         conn.close()
         assert stored()["model_version"] == earlier and stored()["from_current_model"] is False
+
+
+# ---------------- My profile (own name, contact details, photo) ----------------
+# A 1x1 PNG, enough to pass the "is it really an image" check.
+TINY_PNG = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk"
+            "YPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")
+
+
+def test_user_can_update_own_profile(client):
+    headers = make_user(client, "profile_user", "therapist", full_name="Old Name")
+    r = client.patch("/auth/me", headers=headers,
+                     json={"full_name": "  New Name ", "email": "new@example.org", "phone": "+60 12-345 6789"})
+    assert r.status_code == 200, r.text
+    me = client.get("/auth/me", headers=headers).json()
+    assert (me["full_name"], me["email"], me["phone"]) == ("New Name", "new@example.org", "+60 12-345 6789")
+    # Username and role cannot be changed this way: unknown fields are ignored.
+    client.patch("/auth/me", headers=headers, json={"role": "admin", "username": "someone_else"})
+    me = client.get("/auth/me", headers=headers).json()
+    assert me["role"] == "therapist" and me["username"] == "profile_user"
+    # Contact details can be cleared again.
+    assert client.patch("/auth/me", headers=headers, json={"email": "", "phone": ""}).json()["email"] == ""
+
+
+def test_profile_update_validates_input(client):
+    headers = make_user(client, "profile_checks", "doctor")
+    assert client.patch("/auth/me", headers=headers, json={"email": "not-an-email"}).status_code == 422
+    assert client.patch("/auth/me", headers=headers, json={"phone": "call me"}).status_code == 422
+    assert client.patch("/auth/me", headers=headers, json={"full_name": "   "}).status_code == 422
+    assert client.patch("/auth/me", json={"full_name": "Anonymous"}).status_code == 401
+
+
+def test_profile_photo_upload_and_remove(client, admin_headers):
+    headers = make_user(client, "photo_user", "patient")
+    r = client.put("/auth/me/avatar", headers=headers, json={"image": TINY_PNG})
+    assert r.status_code == 200, r.text
+    assert r.json()["avatar"] == TINY_PNG and r.json()["has_avatar"] is True
+    assert client.get("/auth/me", headers=headers).json()["avatar"] == TINY_PNG
+    # Signing out and in again brings the photo back with the sign-in response.
+    client.post("/auth/logout", headers=headers)
+    signed_in = client.post("/auth/login", json={"username": "photo_user", "password": "password123"}).json()
+    assert signed_in["user"]["avatar"] == TINY_PNG
+    headers = {"Authorization": f"Bearer {signed_in['token']}"}
+    # The account list shows whether a photo is set, not the photo itself.
+    listed = next(u for u in client.get("/users", headers=admin_headers).json() if u["username"] == "photo_user")
+    assert listed["has_avatar"] is True and "avatar" not in listed
+    r = client.delete("/auth/me/avatar", headers=headers)
+    assert r.json()["avatar"] is None and r.json()["has_avatar"] is False
+
+
+def test_profile_photo_rejects_non_images(client):
+    headers = make_user(client, "photo_checks", "doctor")
+    fake_png = "data:image/png;base64," + __import__("base64").b64encode(b"<script>alert(1)</script>").decode()
+    for image, status in [("data:text/html;base64,PGgxPg==", 422),       # not an image type
+                          ("data:image/png;base64,***", 422),            # not base64
+                          (fake_png, 422),                                # says PNG, is not
+                          ("data:image/jpeg;base64," + "/9j/" + "A" * 300_000, 413)]:  # too large
+        assert client.put("/auth/me/avatar", headers=headers, json={"image": image}).status_code == status, image

@@ -205,7 +205,7 @@ export default function PredictionForm({ onSaved, initialPatientId }) {
                 <select id="select_patient" value={patientId} onChange={(e) => setPatientId(e.target.value)}>
                   <option value="">Select…</option>
                   {patients.map((p) => (
-                    <option key={p.id} value={p.id}>{p.patient_code} — {p.full_name}</option>
+                    <option key={p.id} value={p.id}>{p.full_name} ({p.patient_code})</option>
                   ))}
                 </select>
                 <span className="hint">The prediction is saved to this patient's history.</span>

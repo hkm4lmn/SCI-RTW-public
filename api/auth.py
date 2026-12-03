@@ -29,6 +29,8 @@ Further protections:
       the audit log, which the administrator can read.
 """
 
+import base64
+import binascii
 import hashlib
 import hmac
 import os
@@ -90,6 +92,9 @@ def public_user(row: sqlite3.Row) -> dict:
         "is_active": bool(row["is_active"]),
         "must_change_password": bool(row["must_change_password"]),
         "created_at": row["created_at"],
+        "email": row["email"] or "",
+        "phone": row["phone"] or "",
+        "has_avatar": bool(row["avatar"]),
     }
 
 
@@ -181,6 +186,20 @@ class UserUpdateInput(BaseModel):
     password: Optional[str] = Field(default=None, min_length=8, max_length=128)
 
 
+class ProfileInput(BaseModel):
+    """Details users may change on their own account. Username and role are
+    not here: the username is the sign-in name and the role is set by the
+    administrator."""
+    full_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    email: Optional[str] = Field(default=None, max_length=120,
+                                 pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    phone: Optional[str] = Field(default=None, max_length=30, pattern=r"^$|^\+?[0-9][0-9 ()-]{5,28}$")
+
+
+class AvatarInput(BaseModel):
+    image: str = Field(max_length=400_000)
+
+
 class ChangePasswordInput(BaseModel):
     current_password: str = Field(max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
@@ -262,7 +281,8 @@ def login(data: LoginInput, conn: sqlite3.Connection = Depends(get_db)):
                  (hash_token(token), row["id"], now_iso(), expires.isoformat(timespec="seconds")))
     user = public_user(row)
     record_audit(conn, user, "login.success")
-    return {"token": token, "user": user}
+    # Include the photo, so the top bar shows it straight after signing in.
+    return {"token": token, "user": with_avatar(conn, user)}
 
 
 @router.post("/auth/logout")
@@ -273,9 +293,66 @@ def logout(authorization: Optional[str] = Header(default=None),
     return {"status": "logged out"}
 
 
+def with_avatar(conn, user: dict) -> dict:
+    row = conn.execute("SELECT avatar FROM users WHERE id = ?", (user["id"],)).fetchone()
+    return {**user, "avatar": row["avatar"] if row else None}
+
+
 @router.get("/auth/me")
-def me(user: dict = Depends(session_user)):
-    return user
+def me(user: dict = Depends(session_user), conn: sqlite3.Connection = Depends(get_db)):
+    return with_avatar(conn, user)
+
+
+# ----------------------------------------------------------------------------
+# My profile: every signed-in user may change their own name, contact details
+# and photo. Username and role stay with the administrator.
+# ----------------------------------------------------------------------------
+AVATAR_TYPES = {"image/png": b"\x89PNG", "image/jpeg": b"\xff\xd8\xff", "image/webp": b"RIFF"}
+MAX_AVATAR_BYTES = 200_000
+
+
+@router.patch("/auth/me")
+def update_profile(data: ProfileInput, user: dict = Depends(current_user),
+                   conn: sqlite3.Connection = Depends(get_db)):
+    changes = {k: v.strip() for k, v in data.model_dump(exclude_none=True).items()}
+    if "full_name" in changes and not changes["full_name"]:
+        raise HTTPException(status_code=422, detail="Full name cannot be empty")
+    if changes:
+        conn.execute(f"UPDATE users SET {', '.join(f'{k} = ?' for k in changes)} WHERE id = ?",
+                     (*changes.values(), user["id"]))
+        record_audit(conn, user, "profile.updated", user["username"], ", ".join(sorted(changes)))
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+    return with_avatar(conn, public_user(row))
+
+
+@router.put("/auth/me/avatar")
+def set_avatar(data: AvatarInput, user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
+    """Accepts a data URL (the browser crops and shrinks the photo first).
+    The bytes must really be a PNG, JPEG or WebP image of at most 200 KB."""
+    header, _, payload = data.image.partition(",")
+    mime = header.removeprefix("data:").removesuffix(";base64")
+    if not header.startswith("data:") or not header.endswith(";base64") or mime not in AVATAR_TYPES:
+        raise HTTPException(status_code=422, detail="The photo must be a PNG, JPEG or WebP image")
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=422, detail="The photo could not be read")
+    if not raw.startswith(AVATAR_TYPES[mime]) or (mime == "image/webp" and raw[8:12] != b"WEBP"):
+        raise HTTPException(status_code=422, detail="The file is not a valid image")
+    if len(raw) > MAX_AVATAR_BYTES:
+        raise HTTPException(status_code=413, detail="The photo is too large (200 KB at most)")
+    conn.execute("UPDATE users SET avatar = ? WHERE id = ?", (data.image, user["id"]))
+    record_audit(conn, user, "profile.photo_changed", user["username"])
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+    return with_avatar(conn, public_user(row))
+
+
+@router.delete("/auth/me/avatar")
+def remove_avatar(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
+    conn.execute("UPDATE users SET avatar = NULL WHERE id = ?", (user["id"],))
+    record_audit(conn, user, "profile.photo_removed", user["username"])
+    row = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+    return with_avatar(conn, public_user(row))
 
 
 @router.post("/auth/change-password")

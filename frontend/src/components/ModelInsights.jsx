@@ -180,15 +180,15 @@ export default function ModelInsights() {
     <div>
       <div className="page-header">
         <h2>Model Insights &amp; Performance</h2>
-        <p>Comparison of the three trained models and feature importance, per layer.</p>
+        <p>How the three trained models compare, and what they rely on.</p>
       </div>
 
       <div className="model-tabs">
         <button className={`model-tab ${tab === "layer1" ? "active" : ""}`} onClick={() => setTab("layer1")}>
-          Layer 1 — RTW Status
+          Layer 1: RTW status
         </button>
         <button className={`model-tab ${tab === "layer2" ? "active" : ""}`} onClick={() => setTab("layer2")}>
-          Layer 2 — RTW Timing
+          Layer 2: RTW timing
         </button>
       </div>
 
