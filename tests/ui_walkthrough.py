@@ -418,6 +418,21 @@ with sync_playwright() as p:
     check("dashboard shows recent assessments", code_b in page.locator(".panel", has_text="Recent assessments").inner_text())
     settle(page)
     page.screenshot(path=f"{OUT}/17_dashboard_with_history.png", full_page=True)
+
+    # --- My profile: opened from the menu under the user's name ---
+    page.click(".user-menu-button")
+    check("user menu offers My profile and Log out",
+          page.locator(".user-menu-list [role=menuitem]").all_inner_texts() == ["My profile", "Log out"])
+    page.click(".user-menu-list button:has-text('My profile')")
+    page.wait_for_selector("h2:has-text('My profile')")
+    page.fill("#profile_email", "walk.through@hospital.example")
+    page.fill("#profile_phone", "+60 12-345 6789")
+    page.click("button:has-text('Save details')")
+    page.wait_for_selector("text=Details saved.")
+    check("profile details are saved", page.input_value("#profile_email") == "walk.through@hospital.example")
+    check("username cannot be edited on the profile page", page.locator("#profile_username").is_disabled())
+    settle(page)
+    page.screenshot(path=f"{OUT}/21_profile.png", full_page=True)
     log_out(page)
     check("TC01 logging out returns to the sign-in screen", page.locator(".app-nav").count() == 0)
 
