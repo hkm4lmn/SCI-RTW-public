@@ -74,6 +74,8 @@ def sign_in_admin(page):
 def settle(page):
     """Let hover/active colour transitions finish so screenshots are not caught mid-fade."""
     page.mouse.move(700, 5)
+    # The top bar is sticky: scrolled, a full-page shot would show it mid-page.
+    page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(250)
 
 
@@ -218,13 +220,13 @@ with sync_playwright() as p:
 
     # ================= Doctor: full clinical flow =================
     sign_in(page, DOCTOR, PASSWORD)
-    page.wait_for_selector("text=Model API connected", timeout=15000)
+    page.wait_for_selector(".api-status.ok", timeout=15000)
     check("sidebar shows API connected", True)
     check("TC01 doctor menu has the clinical functions",
           nav_labels(page) == ["Dashboard", "Patients", "New Prediction", "Model Insights", "Patient History"])
     page.wait_for_selector(".stat-card .value:has-text('%')", timeout=10000)
     settle(page)
-    page.screenshot(path=f"{OUT}/05_dashboard.png")
+    page.screenshot(path=f"{OUT}/05_dashboard.png", full_page=True)
 
     # --- form: patient step + the 3 data-entry steps ---
     page.click(".app-nav button:has-text('New Prediction')")
@@ -318,7 +320,7 @@ with sync_playwright() as p:
     settle(page)
     page.screenshot(path=f"{OUT}/12_history.png")
     page.reload()
-    page.wait_for_selector("text=Model API connected")
+    page.wait_for_selector(".api-status.ok")
     check("TC01 session survives a page reload", page.locator(".app-nav").count() == 1)
     page.click(".app-nav button:has-text('Patient History')")
     page.wait_for_selector("table.history")
@@ -415,7 +417,7 @@ with sync_playwright() as p:
     page.wait_for_selector("text=Recent assessments")
     check("dashboard shows recent assessments", code_b in page.locator(".panel", has_text="Recent assessments").inner_text())
     settle(page)
-    page.screenshot(path=f"{OUT}/17_dashboard_with_history.png")
+    page.screenshot(path=f"{OUT}/17_dashboard_with_history.png", full_page=True)
     log_out(page)
     check("TC01 logging out returns to the sign-in screen", page.locator(".app-nav").count() == 0)
 

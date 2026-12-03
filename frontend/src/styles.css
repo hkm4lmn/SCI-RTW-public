@@ -80,11 +80,7 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--head); pad
   box-shadow: var(--shadow);
 }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; }
-.brand .mark {
-  display: grid; place-items: center; width: 36px; height: 36px;
-  border-radius: 11px; color: #fff;
-  background: linear-gradient(140deg, var(--accent), var(--navy-1));
-}
+.brand .mark { display: block; width: 40px; height: 40px; flex: none; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text strong { font-size: 1.02rem; letter-spacing: -0.015em; }
 .brand-text span { font-family: var(--mono); font-size: 0.7rem; font-weight: 600; color: var(--accent); }
@@ -475,11 +471,7 @@ td .code { font-family: var(--mono); color: var(--text-muted); font-size: 0.74re
   padding: 32px 32px 28px;
 }
 .auth-brand { margin-bottom: 22px; }
-.auth-brand .mark {
-  display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 16px;
-  border-radius: 13px; color: #fff;
-  background: linear-gradient(140deg, var(--accent), var(--navy-1));
-}
+.auth-brand .mark { display: block; width: 56px; height: 56px; margin-bottom: 16px; }
 .auth-brand h1 { font-size: 1.4rem; line-height: 1.25; letter-spacing: -0.02em; }
 .auth-brand p.short-name { margin-top: 6px; font-family: var(--mono); font-weight: 600; color: var(--accent); font-size: 0.78rem; }
 .auth-brand p { margin: 6px 0 0; color: var(--text-muted); font-size: 0.88rem; }

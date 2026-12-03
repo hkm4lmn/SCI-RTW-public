@@ -241,6 +241,7 @@ export function ActivityChart({ points, unit = "assessments", periodName = "peri
   const y = (v) => top + plotH - (v / max) * plotH;
   const line = smoothPath(avg.map((v, i) => [x(i), y(v)]), top + plotH);
   const last = points.length - 1;
+  const labelEvery = Math.max(1, Math.ceil(54 / slot));
   const callout = { x: x(last), y: y(avg[last]) };
   const bubbleX = Math.min(Math.max(callout.x, left + 44), W - right - 44);
   return (
@@ -261,7 +262,10 @@ export function ActivityChart({ points, unit = "assessments", periodName = "peri
               <rect className="bar" x={x(i) - Math.min(14, slot * 0.22)} y={y(p.value)}
                     width={Math.min(28, slot * 0.44)} height={y(0) - y(p.value)} rx="5" />
             )}
-            <text className="axis-label" x={x(i)} y={H - 8} textAnchor="middle">{p.label}</text>
+            {/* Thin the dates when they would run into each other, always keeping the latest. */}
+            {(last - i) % labelEvery === 0 && (
+              <text className="axis-label" x={x(i)} y={H - 8} textAnchor="middle">{p.label}</text>
+            )}
           </g>
         ))}
         <path className="trend-line" d={line} pathLength="1" />

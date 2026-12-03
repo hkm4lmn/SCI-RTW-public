@@ -9,6 +9,7 @@ import ModelInsights from "./components/ModelInsights.jsx";
 import PatientHistory from "./components/PatientHistory.jsx";
 import UserAccounts from "./components/UserAccounts.jsx";
 import Icon from "./components/icons.jsx";
+import logo from "./assets/logo.png";
 import Profile from "./components/Profile.jsx";
 import UserMenu from "./components/UserMenu.jsx";
 
@@ -132,7 +133,7 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <div className="mark" aria-hidden="true"><Icon name="spine" /></div>
+          <img className="mark" src={logo} alt="" aria-hidden="true" />
           <div className="brand-text">
             <strong>Spinal Cord Injury Return-to-Work Prediction System</strong>
             <span>SCI-RTW Predict</span>
