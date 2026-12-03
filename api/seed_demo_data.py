@@ -27,6 +27,7 @@ prediction is genuine model output.
 
 import os
 import random
+import re
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -57,6 +58,8 @@ USERS = [  # username, full name, role, active
 CLINICIANS = ("dr.aisyah", "therapist.lim", "dr.kumar", "therapist.hidayah", "dr.wong")
 # The first two patients are linked to the demo patient accounts.
 LINKED = [("Farid Hakimi", "1.0", "patient.farid"), ("Tan Mei Ling", "2.0", "patient.mei")]
+# After those, every LINK_EVERY-th patient also has their own account.
+LINK_EVERY = 4
 
 # ----------------------------------------------------------------------------
 # Invented names, in the mix of a Malaysian rehabilitation unit
@@ -210,7 +213,41 @@ def build_patients(n=N_PATIENTS, seed=SEED):
     return patients
 
 
-PATIENTS = build_patients()
+def account_name(name, taken):
+    """A patient.<given name> username, made unique if needed."""
+    if " bin" in name or " a/" in name:
+        given = name.split(" bin")[0].split(" a/")[0].split()[0]
+        family = name.split()[-1]
+    else:  # Chinese name order: surname first
+        given, family = "".join(name.split()[1:]), name.split()[0]
+    base = "patient." + re.sub(r"[^a-z]", "", given.lower())
+    for candidate in (base, f"{base}.{re.sub(r'[^a-z]', '', family.lower())}"):
+        if candidate not in taken:
+            return candidate
+    n = 2
+    while f"{base}{n}" in taken:
+        n += 1
+    return f"{base}{n}"
+
+
+def link_more_accounts(patients, every=LINK_EVERY):
+    """Give every `every`-th patient their own patient account, as a unit
+    would once patients start using the system. Names and profiles stay the
+    same; only the linked account is added."""
+    taken = {u for u, _, _, _ in USERS}
+    out = []
+    for i, (name, profile, account) in enumerate(patients):
+        if account is None and i % every == every - 1:
+            account = account_name(name, taken)
+            taken.add(account)
+        out.append((name, profile, account))
+    return out
+
+
+PATIENTS = link_more_accounts(build_patients())
+# Patient accounts beyond the two named demo ones above.
+PATIENT_ACCOUNTS = [(account, name, "patient", True) for name, _, account in PATIENTS
+                    if account and account not in {u for u, _, _, _ in USERS}]
 PATIENT_NAMES = [name for name, _, _ in PATIENTS]
 SYNTHETIC_PROFILES = [profile for _, profile, _ in PATIENTS]
 
@@ -302,22 +339,37 @@ def main():
     clash = conn.execute(f"SELECT COUNT(*) FROM patients WHERE patient_code IN ({','.join('?' * len(codes))})",
                          codes).fetchone()[0]
     conn.close()
-    if clash:
-        # Exit code 0: the hosted container runs this at every start, and a
-        # database that already has the demo data is not an error there.
-        print(f"{db.db_path()} already contains the demo patients ({codes[0]} to {codes[-1]}); "
-              "nothing was changed. Delete the file first if you want to reseed.")
-        return
 
     # Accounts are written straight to the database, so seeding works whatever
     # the administrator's password is and before it has been changed.
     conn = db.connect()
     taken = {row["username"].lower() for row in conn.execute("SELECT username FROM users")}
-    for username, full_name, role, active in USERS:
+    added = 0
+    for username, full_name, role, active in USERS + PATIENT_ACCOUNTS:
         if username not in taken:
             auth.insert_user(conn, auth.RegisterInput(username=username, full_name=full_name, role=role,
                                                       password=DEMO_PASSWORD), db.ROLES, active)
+            added += 1
     conn.commit()
+
+    if clash:
+        # The demo patients are already there (the hosted container runs this
+        # at every start). Only link accounts that are missing, never relink
+        # a profile someone has changed. Exit code 0: this is not an error.
+        linked = 0
+        for i, (name, _, account) in enumerate(PATIENTS):
+            if account:
+                cur = conn.execute(
+                    "UPDATE patients SET user_id = (SELECT id FROM users WHERE username = ?) "
+                    "WHERE patient_code = ? AND full_name = ? AND user_id IS NULL",
+                    (account, codes[i], name))
+                linked += cur.rowcount
+        conn.commit()
+        conn.close()
+        print(f"{db.db_path()} already contains the demo patients ({codes[0]} to {codes[-1]}); "
+              f"added {added} account(s) and linked {linked} profile(s), nothing else changed. "
+              "Delete the file first if you want to reseed.")
+        return
     conn.close()
 
     client = TestClient(app)
@@ -379,6 +431,8 @@ def main():
     print(f"\nDemo accounts (password for all: {DEMO_PASSWORD}):")
     for username, full_name, role, active in USERS:
         print(f"  {username:18} {role:10} {full_name}{'' if active else '   <- inactive, awaiting approval'}")
+    print(f"  ...and {len(PATIENT_ACCOUNTS)} more patient accounts linked to their own profiles, e.g. "
+          + ", ".join(a for a, _, _, _ in PATIENT_ACCOUNTS[:3]))
     print(f"  {auth.DEFAULT_ADMIN_USERNAME:18} {'admin':10} (password unchanged)")
 
 

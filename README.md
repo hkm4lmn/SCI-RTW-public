@@ -339,9 +339,10 @@ patients with saved predictions and these accounts (password for all:
 
 | Username | Role | What it shows |
 |---|---|---|
-| `dr.aisyah`, `dr.kumar` | Doctor | Patients, new predictions, history, model insights |
-| `therapist.lim` | Therapist | The same as a doctor |
+| `dr.aisyah`, `dr.kumar`, `dr.wong` | Doctor | Patients, new predictions, history, model insights |
+| `therapist.lim`, `therapist.hidayah` | Therapist | The same as a doctor |
 | `patient.farid`, `patient.mei` | Patient | Only their own results |
+| `patient.waikit`, `patient.suresh`, `patient.syazwani` and 22 more | Patient | 27 of the 100 demo patients have their own account, each linked to their profile |
 | `dr.pending` | Doctor | Cannot sign in until the admin approves it |
 
 Testers can also register their own patient account, which works at once.
