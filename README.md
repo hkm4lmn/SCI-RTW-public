@@ -115,7 +115,9 @@ tests, works without it; the two tests that need it are skipped.
 
 ```bash
 python src/data_pipeline.py    # raw NSCISC CSVs -> processed/
-python src/train_models.py     # tuning + 5-fold CV + test evaluation, about 5 minutes
+python src/train_models.py     # tuning + 5-fold CV + test evaluation, about 5-8 minutes
+                               # add --out demo_models to train into a separate folder and
+                               # leave the models the app uses untouched (e.g. for a live demo)
 python src/make_figures.py     # ROC, confusion matrices, calibration, factor importance
 python src/evaluate_subgroups.py   # accuracy for each group of test patients
 python src/measure_performance.py  # response times, on a throwaway database

@@ -31,6 +31,8 @@ Outputs (models/):
 
 Run:  python src/train_models.py          (about 5-10 minutes)
       python src/train_models.py --quick  (skips tuning; for a fast smoke test)
+      python src/train_models.py --out demo_models
+                                          (saves elsewhere; the app's models/ is untouched)
 """
 
 import argparse
@@ -62,8 +64,7 @@ from xgboost import XGBClassifier
 # <project_root>/models/ automatically.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PROCESSED_DIR = PROJECT_ROOT / "processed"
-MODEL_DIR = PROJECT_ROOT / "models"
-os.makedirs(MODEL_DIR, exist_ok=True)
+MODEL_DIR = PROJECT_ROOT / "models"  # changed by --out; created when training starts
 
 RANDOM_STATE = 42
 CV_FOLDS = 5
@@ -500,7 +501,14 @@ def train_layer(layer, quick=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--quick", action="store_true", help="skip hyperparameter tuning")
+    parser.add_argument("--out", metavar="FOLDER",
+                        help="save into this folder instead of models/, so the models the app "
+                             "uses are left untouched (e.g. --out demo_models)")
     args = parser.parse_args()
+    if args.out:
+        MODEL_DIR = Path(args.out).resolve()
+    os.makedirs(MODEL_DIR, exist_ok=True)
+    print(f"Saving to {MODEL_DIR}")
 
     evaluation = {
         "settings": {

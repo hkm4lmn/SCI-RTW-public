@@ -16,6 +16,9 @@ models/layer1_random_forest.joblib
 models/layer2_xgboost.json
 models/*logistic_regression.joblib
 
+# Models from a demonstration training run (train_models.py --out demo_models)
+demo_models/
+
 node_modules/
 frontend/dist/
 __pycache__/

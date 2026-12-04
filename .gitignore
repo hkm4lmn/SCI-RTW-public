@@ -6,6 +6,9 @@ data/
 api/*.db
 api/*.db-journal
 
+# Models from a demonstration training run (train_models.py --out demo_models)
+demo_models/
+
 # Dependencies and build output
 node_modules/
 frontend/dist/
