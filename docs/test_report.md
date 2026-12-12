@@ -787,3 +787,73 @@ usable variable the gain is under two points, and part of it comes from the
 era of the record (the era-shuffled control keeps most of it). 75% is not
 reachable from the NSCISC public data. Added to the fifth limitation in
 Chapter 5 (Section 5.5), and the third recommendation updated to match.
+
+### 6.13 Recent injuries removed from the cohort
+
+**Found by trying the form.** Changing marital status from "Single" to
+"Living with significant other" took one invented patient from 38% to 79%.
+Over the whole Layer 1 test set, that one answer raised the estimate by
+32 points on average, and by up to 44.
+
+**Cause.** The fixed-horizon rule (§6.1 of the pipeline, "RTW within 10
+years") includes a patient who returned to work by year 10 *or* was
+followed for at least 10 years. Nobody injured after 2011 can have been
+followed for 10 years by the 2021 data release, so a recent patient
+entered the cohort only by returning to work: 99.0% of the 1,814 such
+patients were "RTW", against 48.5% of the 15,027 injured earlier. Anything
+typical of recent records became a sign of return to work. Code 7 for
+marital status was used almost only from 2011 (255 of 262 patients, median
+injury year 2015); all 64 in the training data were RTW.
+
+**Fix.** `src/data_pipeline.py` now keeps only patients injured in or
+before 2011 (`DATA_END_YEAR - HORIZON_YEARS`), so every patient in the
+cohort could have been followed to year 10, whatever their outcome. All
+models were retrained with the same split, seed and tuning.
+
+| | Before | After |
+|---|---|---|
+| Patients in the cohort | 16,841 | 15,252 (injured 1972–2011) |
+| Returned to work | 54% | 49% |
+| Layer 1 XGBoost: accuracy | 67.6% | 66.8% |
+| Layer 1 XGBoost: ROC-AUC | 0.744 | 0.735 |
+| Layer 1 majority baseline | 53.9% | 50.9% |
+| Layer 1 gain over the baseline | 13.7 points | 15.9 points |
+| Layer 1 XGBoost: Brier score | 0.204 | 0.209 |
+| Layer 2 Random Forest: accuracy | 55.8% | 53.2% |
+| Layer 2 majority baseline | 59.2% | 53.4% |
+| "Living with partner" vs "Single", mean change | +32.0 points | −1.1 points |
+
+The headline accuracy falls by under a point, but the model beats the
+baseline by more than before: part of the old figure came from recent
+patients who were nearly all RTW and easy to guess. The factor ranking
+barely moves (education first, pre-injury employment second).
+
+**Significance and the deployed models** (`src/experiment_splits.py`,
+rerun). Layer 1: XGBoost and Logistic Regression do not differ (McNemar
+p = 0.72); XGBoost beats Random Forest (p = 0.028); all three beat the
+baseline (p < 1e-29). Cross-validation gives 64.2% and ten random 80:20
+splits average 65.1%, so the deployed test split (66.8%) is about 1.7
+points easier than average. Layer 2: no pair differs significantly any
+more, and no model differs from always answering "Year 1" (p = 0.27-0.89).
+The Random Forest stays deployed as the most accurate model on the test
+set and in cross-validation (54.4% against 53.6%), not because it is
+significantly better. The learning curve, extra-variable and ceiling
+experiments were rerun on the new cohort; their results files in `docs/`
+are updated, and `src/evaluate_era.py` no longer applies, since no test
+patient is injured after 2011.
+
+**Knock-on change.** NSCISC split "retired" into two codes (8, 9) only in
+the 2010s, so neither is in the new cohort. The API now reads both as the
+older single code 5, "Retired"; the form no longer offers them, and
+records saved with them still run.
+
+**What it does not fix.** The models now learn only from injuries up to
+2011, so practice since then (rehabilitation, workplace adjustments) is
+not reflected. A survival model that uses the censored recent patients
+properly remains future work.
+
+Checked by two new tests: `test_living_with_partner_is_not_a_shortcut_to_rtw`
+(the old models fail it: 0.114 -> 0.437 for the "unlikely" test patient)
+and `test_later_retired_codes_read_as_retired`. `docs/subgroup_results.json`
+was regenerated; the earlier models and processed data are kept outside
+the repository.

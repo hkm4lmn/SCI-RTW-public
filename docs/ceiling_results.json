@@ -2,56 +2,56 @@
   "n_extra_variables": 566,
   "model": "XGBoost, raw codes, 5-fold CV on training split",
   "layer1": {
-    "n_train": 13472,
-    "majority_class_share": 0.5393,
+    "n_train": 12201,
+    "majority_class_share": 0.5087,
     "deployed_fields": {
-      "mean": 0.6918,
-      "std": 0.0055
+      "mean": 0.6582,
+      "std": 0.0067
     },
     "all_extra_fields": {
-      "mean": 0.7098,
-      "std": 0.0044
+      "mean": 0.6751,
+      "std": 0.0074
     },
     "era_shuffled_control": {
-      "mean": 0.6868,
-      "std": 0.0073
+      "mean": 0.6526,
+      "std": 0.0091
     },
     "injured_to_2010": {
-      "n": 12017,
+      "n": 12008,
       "deployed_fields": {
-        "mean": 0.6586,
-        "std": 0.0066
+        "mean": 0.6524,
+        "std": 0.0061
       },
       "all_extra_fields": {
-        "mean": 0.6726,
-        "std": 0.0103
+        "mean": 0.6721,
+        "std": 0.0039
       }
     }
   },
   "layer2": {
-    "n_train": 7265,
-    "majority_class_share": 0.5916,
+    "n_train": 5994,
+    "majority_class_share": 0.5344,
     "deployed_fields": {
-      "mean": 0.6392,
-      "std": 0.0061
+      "mean": 0.5884,
+      "std": 0.0034
     },
     "all_extra_fields": {
-      "mean": 0.6471,
-      "std": 0.0077
+      "mean": 0.5968,
+      "std": 0.0084
     },
     "era_shuffled_control": {
-      "mean": 0.6339,
-      "std": 0.0106
+      "mean": 0.5834,
+      "std": 0.0085
     },
     "injured_to_2010": {
-      "n": 5852,
+      "n": 5830,
       "deployed_fields": {
-        "mean": 0.5827,
-        "std": 0.0045
+        "mean": 0.583,
+        "std": 0.0162
       },
       "all_extra_fields": {
-        "mean": 0.5986,
-        "std": 0.007
+        "mean": 0.5902,
+        "std": 0.0089
       }
     }
   }

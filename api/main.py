@@ -14,6 +14,8 @@ Endpoints (role in brackets; see auth.py for the role rules):
     GET/POST/PUT/DELETE /patients       - FR2 manage patient profiles           [clinician]
     POST /patients/{id}/predictions     - run a prediction and save it          [clinician]
     GET  /predictions                   - FR7 prediction history (limit, offset) [clinician, patient]
+    GET  /predictions/export            - saved predictions as a CSV file       [clinician]
+    POST /patients/{id}/review          - mark a review done, or snooze it      [clinician]
     GET/POST/PATCH/DELETE /users        - manage user accounts                  [admin]
     GET  /audit-log                     - who did what and when                 [admin]
 
@@ -33,6 +35,10 @@ mirroring what training did. There is no "Unknown" option to pass any more.
 """
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from typing import Literal
+from datetime import date, datetime, timedelta
+import csv
+import io
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
@@ -65,6 +71,8 @@ app.add_middleware(
     allow_origin_regex=None if CORS_ORIGINS else r"http://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
+    # Let the frontend read the export file name and the history page count.
+    expose_headers=["Content-Disposition", "X-Total-Count"],
 )
 
 # The interactive API pages load their script from a CDN, so they are left
@@ -103,11 +111,13 @@ layer1_preprocessor = joblib.load(f"{MODEL_DIR}/layer1_preprocessor.joblib")
 layer1_model = xgb.Booster()
 layer1_model.load_model(f"{MODEL_DIR}/layer1_xgboost.json")
 
-# Layer 2 serves the Random Forest, not XGBoost: on the held-out timing test
-# set it was significantly more accurate (55.8% against 54.1%, McNemar
-# p = 0.017, docs/test_report.md section 6.11), and accuracy is the
-# proposal's primary metric. Layer 1 keeps XGBoost: there the three models
-# do not differ significantly, and XGBoost gives the per-patient factors.
+# Layer 2 serves the Random Forest, not XGBoost: it has the highest timing
+# accuracy on the held-out test set (53.2% against 52.0%) and in
+# cross-validation (54.4% against 53.6%), though not by a significant margin
+# (McNemar p = 0.44; docs/test_report.md sections 6.11 and 6.13), and
+# accuracy is the proposal's primary metric. Layer 1 keeps XGBoost: it does
+# not differ significantly from Logistic Regression, has the best ROC-AUC
+# and Brier score, and gives the per-patient factors.
 ACTIVE_MODELS = {"layer1": "xgboost", "layer2": "random_forest"}
 
 layer2_preprocessor = joblib.load(f"{MODEL_DIR}/layer2_preprocessor.joblib")
@@ -158,6 +168,9 @@ if "confidence_bands" not in EVALUATION.get("layer1", {}):
 CONFIDENCE_BANDS = EVALUATION["layer1"]["confidence_bands"]
 
 NUMERIC_COLS = ["age_at_injury", "asia_motor_total_discharge"]
+
+# Later "retired" codes read as the single code the model was trained on.
+RETIRED_CODES = {"8.0": "5.0", "9.0": "5.0"}
 
 CATEGORICAL_COLS = ["sex", "injury_cause", "vertebral_injury_level", "associated_injury",
                      "marital_status", "education_level", "veteran_status",
@@ -215,6 +228,15 @@ class PatientInput(BaseModel):
 
     # Functional status
     asia_motor_total_discharge: Optional[float] = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+
+    # NSCISC split "retired" into two codes only in the 2010s, so the training
+    # cohort (injured in or before 2011) has only the older single code, 5.0.
+    # Both newer codes are read as that one, which also keeps records saved
+    # with them before the retrain working.
+    @field_validator("pre_injury_employment_status", mode="before")
+    @classmethod
+    def merge_retired_codes(cls, value):
+        return RETIRED_CODES.get(value, value)
 
     # A value the model was never trained on is refused rather than replaced:
     # replacing it returned a confident-looking prediction for what was in
@@ -279,8 +301,10 @@ def model_info(user: dict = Depends(require_staff)):
                 "factor_importance": ev["factor_importance"],
                 "per_class": ev.get("per_class"),
                 "confidence_bands": ev.get("confidence_bands"),
-                "calibration": {m: c["brier_score"] for m, c in ev["calibration"].items()}
-                               if "calibration" in ev else None,
+                # Brier score and the reliability curve (ten bins of the
+                # test set: mean predicted probability against the share
+                # that actually returned to work) for each model.
+                "calibration": ev.get("calibration"),
             },
         }
 
@@ -486,7 +510,7 @@ def delete_patient(patient_id: int, user: dict = Depends(require_clinician),
 PREDICTION_SELECT = """
     SELECT pr.id, pr.rtw_status, pr.rtw_probability, pr.rtw_timing, pr.timing_probabilities_json,
            pr.model_used, pr.model_version, pr.created_at, a.input_json, a.patient_id,
-           p.patient_code, p.full_name AS patient_name, eu.full_name AS entered_by_name,
+           p.patient_code, p.full_name AS patient_name, p.next_review_at, eu.full_name AS entered_by_name,
            rp.factors_json, rp.clinician_notes, rp.confidence_json, rp.recommendations_json
     FROM predictions pr
     JOIN assessments a ON a.id = pr.assessment_id
@@ -507,7 +531,8 @@ def prediction_out(row: sqlite3.Row) -> dict:
     return {
         "id": row["id"],
         "timestamp": row["created_at"],
-        "patient": {"id": row["patient_id"], "patient_code": row["patient_code"], "full_name": row["patient_name"]},
+        "patient": {"id": row["patient_id"], "patient_code": row["patient_code"], "full_name": row["patient_name"],
+                    "next_review_at": row["next_review_at"]},
         "entered_by": row["entered_by_name"],
         "input": json.loads(row["input_json"]),
         "result": {
@@ -592,6 +617,100 @@ def update_prediction_notes(prediction_id: int, data: NotesInput, user: dict = D
     row = conn.execute(PREDICTION_SELECT + " WHERE pr.id = ?", (prediction_id,)).fetchone()
     record_audit(conn, user, "prediction.notes_updated", row["patient_code"], f"prediction {prediction_id}")
     return prediction_out(row)
+
+
+# ----------------------------------------------------------------------------
+# Reviews: the dashboard suggests one 12 weeks after a patient's latest
+# assessment. A clinician can mark it done (the next one is then 12 weeks
+# from today) or snooze it by two weeks.
+# ----------------------------------------------------------------------------
+REVIEW_WEEKS = 12
+SNOOZE_DAYS = 14
+
+
+class ReviewInput(BaseModel):
+    action: Literal["done", "snooze"]
+
+
+def review_due(conn, profile) -> Optional[date]:
+    """When the patient's next review falls due, or None with no assessment."""
+    latest = conn.execute("SELECT MAX(created_at) FROM assessments WHERE patient_id = ?",
+                          (profile["id"],)).fetchone()[0]
+    if latest is None:
+        return None
+    last = datetime.fromisoformat(latest).date()
+    due = last + timedelta(weeks=REVIEW_WEEKS)
+    # A review date set after the latest assessment replaces the usual one;
+    # a newer assessment starts the 12 weeks again.
+    if profile["next_review_at"] and date.fromisoformat(profile["next_review_at"]) > last:
+        due = date.fromisoformat(profile["next_review_at"])
+    return due
+
+
+@app.post("/patients/{patient_id}/review")
+def record_review(patient_id: int, data: ReviewInput, user: dict = Depends(require_clinician),
+                  conn: sqlite3.Connection = Depends(get_db)):
+    profile = get_patient_or_404(conn, patient_id)
+    due = review_due(conn, profile)
+    if due is None:
+        raise HTTPException(status_code=409, detail="This patient has no assessment to review yet")
+    today = date.today()
+    if data.action == "done":
+        next_review = today + timedelta(weeks=REVIEW_WEEKS)
+    else:
+        next_review = max(due, today) + timedelta(days=SNOOZE_DAYS)
+    conn.execute("UPDATE patients SET next_review_at = ? WHERE id = ?", (next_review.isoformat(), patient_id))
+    record_audit(conn, user, "review.done" if data.action == "done" else "review.snoozed",
+                 profile["patient_code"], f"next review {next_review.isoformat()}")
+    return {"patient_id": patient_id, "next_review_at": next_review.isoformat()}
+
+
+# ----------------------------------------------------------------------------
+# Export: saved predictions as a CSV file that opens in Excel.
+# ----------------------------------------------------------------------------
+EXPORT_INPUT_FIELDS = [
+    "sex", "age_at_injury", "education_level", "marital_status", "pre_injury_employment_status",
+    "injury_cause", "vertebral_injury_level", "associated_injury", "work_related_injury",
+    "neuro_level_discharge", "aisgrade_discharge", "injury_completeness_discharge",
+    "asia_motor_total_discharge",
+]
+
+
+def csv_cell(value) -> str:
+    """A cell starting with = + - @ would run as a formula when the file is
+    opened in Excel (CSV injection), so such text is prefixed with '."""
+    text = "" if value is None else str(value)
+    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        text = "'" + text
+    return text
+
+
+@app.get("/predictions/export")
+def export_predictions(patient_id: Optional[int] = None, user: dict = Depends(require_clinician),
+                       conn: sqlite3.Connection = Depends(get_db)):
+    where, params = "", []
+    if patient_id is not None:
+        where, params = " WHERE a.patient_id = ?", [patient_id]
+    rows = [prediction_out(r) for r in conn.execute(PREDICTION_SELECT + where + " ORDER BY pr.id DESC", params)]
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["assessed_at", "patient_code", "patient_name", "entered_by", *EXPORT_INPUT_FIELDS,
+                     "rtw_prediction", "rtw_probability", "confidence", "most_likely_timing",
+                     "p_year_1", "p_year_5", "p_by_year_10", "clinician_notes"])
+    for r in rows:
+        res, timing = r["result"], r["result"]["rtw_timing_probabilities"] or {}
+        writer.writerow([csv_cell(v) for v in [
+            r["timestamp"], r["patient"]["patient_code"], r["patient"]["full_name"], r["entered_by"],
+            *[r["input"].get(f) for f in EXPORT_INPUT_FIELDS],
+            res["rtw_status"], res["rtw_probability"], res["confidence"]["level"], res["rtw_timing"],
+            timing.get("Year 1"), timing.get("Year 5"), timing.get("By Year 10"), r["clinician_notes"]]])
+    record_audit(conn, user, "predictions.exported",
+                 rows[0]["patient"]["patient_code"] if patient_id is not None and rows else "all patients",
+                 f"{len(rows)} rows")
+    name = f"sci_rtw_predictions_{date.today().isoformat()}.csv"
+    # A byte-order mark so Excel reads the file as UTF-8 (names with accents).
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 def backfill_reports() -> int:

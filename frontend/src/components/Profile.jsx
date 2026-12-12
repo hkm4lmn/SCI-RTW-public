@@ -163,7 +163,7 @@ export default function Profile({ user, onUpdated }) {
       <div className="panel-grid">
         <section className="panel">
           <h3>Personal details</h3>
-          <p className="sub">Your name is shown in the top bar and on the records you create.</p>
+          <p className="sub">Your name is shown in the sidebar and on the records you create.</p>
           <form onSubmit={saveDetails} className="stack-form">
             <div className="field">
               <label htmlFor="profile_name">Full name</label>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { describeFeature, FIELD_LABELS } from "../constants/labelMaps.js";
-import { IntervalPlot } from "./charts.jsx";
+import { CalibrationChart, IntervalPlot } from "./charts.jsx";
 
 const MODEL_NAMES = {
   xgboost: "XGBoost",
@@ -11,6 +11,19 @@ const MODEL_NAMES = {
 
 // The deployed model differs per layer (XGBoost for Layer 1, Random Forest for
 // Layer 2), so the label comes from the API's active_model, not a fixed list.
+// One sentence on which side of the diagonal most of the curve lies.
+function calibrationReading(curve) {
+  const above = curve.filter((b) => b.observed_rate - b.mean_predicted > 0.01).length;
+  const below = curve.filter((b) => b.mean_predicted - b.observed_rate > 0.01).length;
+  if (above >= curve.length * 0.7) {
+    return "Most of its points sit a little above the line: slightly more patients returned to work than it estimated, so its estimates lean cautious.";
+  }
+  if (below >= curve.length * 0.7) {
+    return "Most of its points sit a little below the line: fewer patients returned to work than it estimated, so its estimates lean optimistic.";
+  }
+  return "Its points stay close to the line, so its estimates can be read at face value.";
+}
+
 function modelLabel(name, active) {
   if (name === active) return `${MODEL_NAMES[name]} (deployed)`;
   if (name === "logistic_regression") return "Logistic Regression (baseline)";
@@ -269,6 +282,42 @@ export default function ModelInsights() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {evaluation?.calibration?.[layer.active_model]?.curve && (
+        <div className="panel">
+          <h3>Calibration: does the percentage mean what it says?</h3>
+          <p className="sub">
+            Test patients grouped into ten bands by their estimate. Each point shows the average
+            estimate in a band against the share of those patients who actually returned to work.
+            Points on the dashed line would mean an estimate of 70% comes true for 70% of patients.
+          </p>
+          <div className="calibration-layout">
+            <CalibrationChart curve={evaluation.calibration[layer.active_model].curve} />
+            <div>
+              <table className="metrics">
+                <thead>
+                  <tr><th>Model</th><th>Brier score</th></tr>
+                </thead>
+                <tbody>
+                  {MODEL_ORDER.filter((n) => evaluation.calibration[n]).map((n) => (
+                    <tr key={n}>
+                      <td>{modelLabel(n, layer.active_model)}</td>
+                      <td className={n === layer.active_model ? "best" : ""}>
+                        {evaluation.calibration[n].brier_score.toFixed(3)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="sub" style={{ marginTop: 12 }}>
+                The Brier score is the average squared gap between the estimate and what happened:
+                0 is perfect and 0.25 is what always guessing 50% would score. The chart shows the
+                deployed model ({MODEL_NAMES[layer.active_model]}). {calibrationReading(evaluation.calibration[layer.active_model].curve)}
+              </p>
+            </div>
+          </div>
         </div>
       )}
 

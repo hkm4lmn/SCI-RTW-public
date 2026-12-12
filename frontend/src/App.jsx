@@ -128,15 +128,16 @@ export default function App() {
   }
 
   const navItems = NAV_BY_ROLE[user.role];
+  const pageLabel = page === "profile" ? "My profile" : navItems.find((n) => n.key === page)?.label;
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
+      <aside className="sidebar">
+        <div className="brand" title="Spinal Cord Injury Return-to-Work Prediction System">
           <img className="mark" src={logo} alt="" aria-hidden="true" />
           <div className="brand-text">
-            <strong>Spinal Cord Injury Return-to-Work Prediction System</strong>
-            <span>SCI-RTW Predict</span>
+            <strong>SCI-RTW Predict</strong>
+            <span>Return-to-work prediction</span>
           </div>
         </div>
         <nav className="app-nav" aria-label="Main">
@@ -147,27 +148,38 @@ export default function App() {
               aria-current={page === item.key ? "page" : undefined}
               onClick={() => navigate(item.key)}
             >
-              <Icon name={item.key} />
+              <Icon name={item.key} size={16} />
               {item.label}
             </button>
           ))}
         </nav>
-        <div className={`api-status ${apiStatus}`} title={
-          apiStatus === "ok" ? "Model API connected" : apiStatus === "down" ? "API unreachable" : "Checking API…"}>
-          <span className="status-dot" />
-          <span className="api-text">
-            {apiStatus === "checking" && "Checking API…"}
-            {apiStatus === "ok" && "API connected"}
-            {apiStatus === "down" && "API unreachable"}
-          </span>
+        <div className="sidebar-foot">
+          <UserMenu
+            user={user}
+            active={page === "profile"}
+            onProfile={() => navigate("profile")}
+            onLogout={logout}
+          />
         </div>
-        <UserMenu
-          user={user}
-          active={page === "profile"}
-          onProfile={() => navigate("profile")}
-          onLogout={logout}
-        />
-      </header>
+      </aside>
+
+      <div className="content">
+        <div className="content-bar">
+          <p className="crumbs">
+            <span>Spinal Cord Injury Return-to-Work Prediction System</span>
+            <Icon name="arrow" size={13} />
+            <strong>{pageLabel}</strong>
+          </p>
+          <div className={`api-status ${apiStatus}`} title={
+            apiStatus === "ok" ? "Model API connected" : apiStatus === "down" ? "API unreachable" : "Checking API…"}>
+            <span className="status-dot" />
+            <span className="api-text">
+              {apiStatus === "checking" && "Checking API…"}
+              {apiStatus === "ok" && "API connected"}
+              {apiStatus === "down" && "API unreachable"}
+            </span>
+          </div>
+        </div>
 
       <main className="main">
         {apiDownBanner}
@@ -180,6 +192,7 @@ export default function App() {
             user={user}
             onNavigate={navigate}
             onViewHistory={(id) => { setHistoryPatientId(id); setPage("history"); }}
+            onChanged={refreshHistory}
           />
         )}
         {page === "patients" && (
@@ -205,6 +218,7 @@ export default function App() {
         {page === "users" && <UserAccounts currentUser={user} />}
         {page === "profile" && <Profile user={user} onUpdated={setUser} />}
       </main>
+      </div>
     </div>
   );
 }

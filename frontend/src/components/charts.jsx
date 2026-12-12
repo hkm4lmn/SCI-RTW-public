@@ -288,3 +288,83 @@ export function ActivityChart({ points, unit = "assessments", periodName = "peri
     </div>
   );
 }
+
+/**
+ * One patient's estimated RTW probability across their saved assessments,
+ * oldest on the left, with the 50% line that separates "likely" from
+ * "unlikely". Each point is labelled with its value.
+ */
+export function TrendChart({ points }) {
+  const W = 1000, H = 230, L = 44, R = 12, T = 26, B = 30, PAD = 36;
+  const pw = W - L - R - 2 * PAD, ph = H - T - B;
+  const n = points.length;
+  const x = (i) => L + PAD + (n === 1 ? pw / 2 : (i / (n - 1)) * pw);
+  const y = (v) => T + (1 - v) * ph;
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.value)}`).join(" ");
+  const labelEvery = Math.max(1, Math.ceil(n / 8));
+  return (
+    <div className="trend-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img"
+           aria-label={`Estimated RTW probability over ${n} assessments, from ${pct(points[0].value)} to ${pct(points[n - 1].value)}`}>
+        <g className="grid">
+          {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+            <g key={v}>
+              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className={v === 0.5 ? "midline" : ""} />
+              <text x={L - 8} y={y(v) + 4} textAnchor="end">{pct(v)}</text>
+            </g>
+          ))}
+        </g>
+        <path className="trend-path" d={path} />
+        {points.map((p, i) => (
+          <g key={i} className={`trend-point ${p.value >= 0.5 ? "likely" : "unlikely"}`}>
+            <title>{`${p.title}: ${pct(p.value)}`}</title>
+            <circle cx={x(i)} cy={y(p.value)} r="5" />
+            <text className="point-value" x={x(i)} y={p.value > 0.9 ? y(p.value) + 22 : y(p.value) - 11} textAnchor="middle">{pct(p.value)}</text>
+            {(n - 1 - i) % labelEvery === 0 && (
+              <text className="axis-label" x={x(i)} y={H - 8} textAnchor="middle">{p.label}</text>
+            )}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Reliability curve: for test patients grouped by their estimate, the mean
+ * estimate (across) against the share that actually returned to work (up).
+ * A well-calibrated model sits on the dashed diagonal.
+ */
+export function CalibrationChart({ curve }) {
+  const S = 300, L = 46, B = 40, T = 12, R = 12;
+  const pw = S - L - R, ph = S - T - B;
+  const x = (v) => L + v * pw;
+  const y = (v) => T + (1 - v) * ph;
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const path = curve.map((b, i) => `${i ? "L" : "M"}${x(b.mean_predicted)},${y(b.observed_rate)}`).join(" ");
+  return (
+    <div className="calibration-chart">
+      <svg viewBox={`0 0 ${S} ${S}`} role="img" aria-label="Calibration curve: estimated probability against the observed share that returned to work">
+        <g className="grid">
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1={x(0)} x2={x(1)} y1={y(v)} y2={y(v)} />
+              <line x1={x(v)} x2={x(v)} y1={y(0)} y2={y(1)} />
+              <text x={L - 7} y={y(v) + 4} textAnchor="end">{pct(v)}</text>
+              <text x={x(v)} y={S - B + 16} textAnchor="middle">{pct(v)}</text>
+            </g>
+          ))}
+        </g>
+        <line className="diagonal" x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />
+        <path className="calibration-path" d={path} />
+        {curve.map((b, i) => (
+          <circle key={i} className="calibration-point" cx={x(b.mean_predicted)} cy={y(b.observed_rate)} r="4">
+            <title>{`Estimated ${pct(b.mean_predicted)}, actually returned ${pct(b.observed_rate)}`}</title>
+          </circle>
+        ))}
+        <text className="axis-title" x={L + pw / 2} y={S - 4} textAnchor="middle">estimated RTW probability</text>
+        <text className="axis-title" transform={`translate(11 ${T + ph / 2}) rotate(-90)`} textAnchor="middle">actually returned to work</text>
+      </svg>
+    </div>
+  );
+}

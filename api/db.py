@@ -158,6 +158,9 @@ ADDED_COLUMNS = [
     ("users", "email", "TEXT NOT NULL DEFAULT ''"),
     ("users", "phone", "TEXT NOT NULL DEFAULT ''"),
     ("users", "avatar", "TEXT"),  # small square JPEG/PNG/WebP as a data URL
+    # Date of the next review, set when a clinician marks a review done or
+    # snoozes it. Empty means 12 weeks after the latest assessment.
+    ("patients", "next_review_at", "TEXT"),
 ]
 
 

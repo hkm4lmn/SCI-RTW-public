@@ -60,12 +60,16 @@ function reviewsDue(history) {
   today.setHours(0, 0, 0, 0);
   const all = [...latest.values()].map((h) => {
     const last = new Date(h.timestamp);
-    return { h, last, due: new Date(last.getTime() + REVIEW_WEEKS * 7 * DAY_MS) };
+    let due = new Date(last.getTime() + REVIEW_WEEKS * 7 * DAY_MS);
+    // A date set by "Done" or "Snooze" after the latest assessment wins; a
+    // newer assessment starts the twelve weeks again.
+    const set = h.patient.next_review_at ? new Date(`${h.patient.next_review_at}T00:00:00`) : null;
+    if (set && set > last) due = set;
+    return { h, last, due, overdue: due < today };
   });
-  return {
-    upcoming: all.filter((r) => r.due >= today).sort((a, b) => a.due - b.due).slice(0, 4),
-    overdue: all.filter((r) => r.due < today && today - r.due <= 28 * DAY_MS).length,
-  };
+  const overdue = all.filter((r) => r.overdue && today - r.due <= 28 * DAY_MS).sort((a, b) => a.due - b.due);
+  const upcoming = all.filter((r) => !r.overdue).sort((a, b) => a.due - b.due);
+  return { list: [...overdue, ...upcoming].slice(0, 4), overdue: overdue.length };
 }
 
 function greeting() {
@@ -98,9 +102,11 @@ function StatCard({ icon, label, value, foot, trend, featured = false }) {
   );
 }
 
-export default function Dashboard({ history, user, onNavigate, onViewHistory }) {
+export default function Dashboard({ history, user, onNavigate, onViewHistory, onChanged }) {
   const [modelInfo, setModelInfo] = useState(null);
   const [error, setError] = useState(null);
+  const [reviewBusy, setReviewBusy] = useState(null);
+  const [reviewError, setReviewError] = useState(null);
   const earliest = useMemo(() => history.reduce((min, h) => {
     const t = new Date(h.timestamp);
     return !min || t < min ? t : min;
@@ -140,6 +146,19 @@ export default function Dashboard({ history, user, onNavigate, onViewHistory }) 
 
   const { points, periodName } = activity(history, range);
   const reviews = reviewsDue(history);
+
+  async function review(patientId, action) {
+    setReviewBusy(patientId);
+    setReviewError(null);
+    try {
+      await api.recordReview(patientId, action);
+      await onChanged();
+    } catch (e) {
+      setReviewError(e.message);
+    } finally {
+      setReviewBusy(null);
+    }
+  }
   return (
     <div className="dashboard">
       <div className="greeting-row">
@@ -262,18 +281,30 @@ export default function Dashboard({ history, user, onNavigate, onViewHistory }) 
                   View all <Icon name="arrow" size={14} />
                 </button>
               </div>
-              <p className="sub">Suggested {REVIEW_WEEKS} weeks after each patient's latest assessment.</p>
-              {reviews.upcoming.length === 0 ? (
+              <p className="sub">
+                Suggested {REVIEW_WEEKS} weeks after each patient's latest assessment. Done sets the
+                next one {REVIEW_WEEKS} weeks from today; Snooze moves it two weeks later.
+              </p>
+              {reviewError && <p className="review-error">Couldn't record the review: {reviewError}</p>}
+              {reviews.list.length === 0 ? (
                 <p className="timeline-empty">No reviews due in the coming weeks.</p>
               ) : (
                 <ol className="timeline">
-                  {reviews.upcoming.map((r) => (
-                    <li key={r.h.patient.id}>
+                  {reviews.list.map((r) => (
+                    <li key={r.h.patient.id} className={r.overdue ? "overdue" : ""}>
                       <span className="timeline-dot" aria-hidden="true" />
-                      <button className="timeline-item" onClick={() => onViewHistory(r.h.patient.id)}>
-                        <strong className="mono">{longDate(r.due)}</strong>
-                        <span>{r.h.patient.full_name}, last assessed {shortDate(r.last)}</span>
-                      </button>
+                      <div className="timeline-row">
+                        <button className="timeline-item" onClick={() => onViewHistory(r.h.patient.id)}>
+                          <strong className="mono">{r.overdue ? `Overdue since ${shortDate(r.due)}` : longDate(r.due)}</strong>
+                          <span>{r.h.patient.full_name}, last assessed {shortDate(r.last)}</span>
+                        </button>
+                        <span className="review-actions">
+                          <button disabled={reviewBusy === r.h.patient.id} onClick={() => review(r.h.patient.id, "done")}
+                                  aria-label={`Mark ${r.h.patient.full_name}'s review done`}>Done</button>
+                          <button disabled={reviewBusy === r.h.patient.id} onClick={() => review(r.h.patient.id, "snooze")}
+                                  aria-label={`Snooze ${r.h.patient.full_name}'s review by two weeks`}>Snooze</button>
+                        </span>
+                      </div>
                     </li>
                   ))}
                 </ol>

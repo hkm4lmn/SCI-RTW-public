@@ -21,23 +21,29 @@ Following Spinal Cord Injury Using Machine Learning Algorithms".
 
 ## How well it works
 
-Trained on 16,841 patients from the U.S. NSCISC public dataset, tested on
-a held-out 20%.
+Trained on 15,252 patients from the U.S. NSCISC public dataset (injured
+1972-2011, so that every patient's 10-year outcome is known), tested on a
+held-out 20%.
 
 | | XGBoost (deployed) | Random Forest | Logistic Regression | Always guess the majority |
 |---|---|---|---|---|
-| Return to work, yes or no: accuracy | 67.6% | 67.1% | 67.3% | 53.9% |
-| Return to work, yes or no: ROC-AUC | 0.744 | 0.740 | 0.741 | 0.5 |
-| Timing (Year 1 / 5 / 10): accuracy | 54.1% | 55.8% | 52.9% | 59.2% |
+| Return to work, yes or no: accuracy | 66.8% | 65.4% | 66.6% | 50.9% |
+| Return to work, yes or no: ROC-AUC | 0.735 | 0.728 | 0.725 | 0.5 |
+| Timing (Year 1 / 5 / 10): accuracy | 52.0% | 53.2% | 51.6% | 53.4% |
 
-- All three algorithms clearly beat guessing on the yes/no question and
-  are within one point of each other, with no significant difference.
+- All three algorithms clearly beat guessing on the yes/no question (by
+  15 to 16 points) and are within 1.5 points of each other.
 - Predictions far from 50% are much more reliable: 88% correct at the
-  "High" confidence level against 57% at "Low".
-- **Uneven across groups.** Accuracy is similar for every group checked,
-  but the kind of error is not. The model leans heavily on education: of
-  the patients without a high school diploma who did return to work it
-  identified 16%, and of those with a degree who did not, also 16%.
+  "High" confidence level against 58% at "Low".
+- **Uneven across groups.** The model leans heavily on education. Of the
+  patients without a high school diploma who did return to work it
+  identified 21%, and of those with education beyond high school who did
+  not, 23%.
+- **Recent injuries left out on purpose.** Patients injured after 2011
+  could not yet have had a 10-year follow-up, so only those who had already
+  returned to work were in the data; including them made anything typical
+  of recent records (such as "living with partner") look like a sign of
+  return to work. See `docs/test_report.md`, section 6.13.
 - **Timing is weak.** No model beats always answering "Year 1" on
   accuracy; the deployed model is weighted to recognise the later classes
   instead. Treat timing as indicative only.
@@ -236,6 +242,8 @@ it needs `processed/` (see "Retraining").
 | GET, POST | `/patients` | clinician | List and create patient profiles (FR2) |
 | GET, PUT, DELETE | `/patients/{id}` | clinician | View, update, remove a patient profile |
 | POST | `/patients/{id}/predictions` | clinician | Run a prediction and save it to that patient's history |
+| GET | `/predictions/export` | clinician | Saved predictions as a CSV file (optional `patient_id`); formula-like cells are escaped |
+| POST | `/patients/{id}/review` | clinician | Mark the patient's review done (next one in 12 weeks) or snooze it by two weeks |
 | GET | `/predictions` | clinician, patient | Prediction history (FR7); a patient sees only their own. Optional `limit` (1–500) and `offset` page through it; `X-Total-Count` gives the total |
 | PATCH | `/predictions/{id}/notes` | clinician | Clinician notes on a saved prediction |
 | GET, POST | `/users` | admin | List and create user accounts |
@@ -282,12 +290,12 @@ VITE_API_URL=http://localhost:8001 npm run dev
 | Screen | Who | What it does |
 |---|---|---|
 | Sign in / Register | everyone | Login; self-registration (clinician accounts wait for administrator approval) |
-| Dashboard | clinician | Totals from all saved assessments, with charts of predicted outcomes, confidence levels and assessments per week, + model accuracy from `/model-info` |
+| Dashboard | clinician | Totals from all saved assessments, with charts of predicted outcomes, confidence levels and assessments per week, + model accuracy from `/model-info`; reviews due, each with Done and Snooze |
 | Patients | clinician | Create, search, edit and remove patient profiles; link a patient's own account |
 | New Prediction | clinician | 4-step form (Patient, Demographics, Injury Profile, Functional Status); the result shows the probability, confidence level, timing, factors and suggested considerations, is saved to the patient's history, and can be printed with "Print report" |
-| Model Insights | clinician, admin | Table 3.17-style comparison of all 3 models per layer, validation table, what each confidence level means, factor ranking, feature importance |
-| Patient History | clinician | Every saved prediction, filterable by patient; open one to see its factors, add clinician notes and print it. A prediction made by an earlier version of the model says so |
-| My Results | patient | The patient's own saved predictions and their clinician's notes |
+| Model Insights | clinician, admin | Table 3.17-style comparison of all 3 models per layer, validation table, what each confidence level means, calibration curve and Brier scores, factor ranking, feature importance |
+| Patient History | clinician | Every saved prediction, filterable by patient, with a progress chart for a patient with two or more assessments and CSV export; open one to see its factors, try "What if?" changes (not saved), add clinician notes and print it. A prediction made by an earlier version of the model says so |
+| My Results | patient | The patient's own saved predictions, their estimate over time, and each result in plain words ("about 77 in 100") with the clinician's notes; the detailed report is one click away |
 | User Accounts | admin | Approve, create, edit, deactivate and remove accounts; activity log of sign-ins and of changes to accounts and patient records |
 
 History is stored in the server database (`api/sci_rtw.db`), not in the

@@ -34,17 +34,17 @@ client.headers.update(make_user(client, "dr_api_tests", "doctor"))
 # from the NSCISC data (whose terms do not allow sharing patient records, and
 # this file is in the public copy of the repository). Each was run through the
 # deployed models before being hardcoded and sits well clear of the decision
-# and confidence thresholds (0.879 and 0.114), because an earlier invented
+# and confidence thresholds (0.892 and 0.147), because an earlier invented
 # profile that sat just above 0.5 made TC05 flaky (docs/test_report.md).
 # If the models are retrained, re-check that both stay "High" confidence.
-RTW_LIKELY = {  # invented: 34, degree, working, L2 AIS D after a fall; pred_proba=0.879
+RTW_LIKELY = {  # invented: 34, degree, working, L2 AIS D after a fall; pred_proba=0.892
     "sex": "2.0", "age_at_injury": 34, "education_level": "5.0", "marital_status": "2.0",
     "veteran_status": "0.0", "pre_injury_employment_status": "1.0", "injury_cause": "30.0",
     "vertebral_injury_level": "1.0", "associated_injury": "0.0", "work_related_injury": "0.0",
     "neuro_level_discharge": "L02", "aisgrade_discharge": "D",
     "injury_completeness_discharge": "1.0", "asia_motor_total_discharge": 90,
 }
-RTW_UNLIKELY = {  # invented: 22, 8th grade, unemployed, complete C5 after a gunshot; pred_proba=0.114
+RTW_UNLIKELY = {  # invented: 22, 8th grade, unemployed, complete C5 after a gunshot; pred_proba=0.147
     "sex": "1.0", "age_at_injury": 22, "education_level": "1.0", "marital_status": "1.0",
     "veteran_status": "0.0", "pre_injury_employment_status": "7.0", "injury_cause": "10.0",
     "vertebral_injury_level": "1.0", "associated_injury": "0.0", "work_related_injury": "0.0",
@@ -189,6 +189,36 @@ def test_dropped_fields_are_gone():
 
 
 # ---------------- Mode-imputation (replaces old "Unknown"-category tests) ----------------
+def test_living_with_partner_is_not_a_shortcut_to_rtw():
+    """Regression: "Living with significant other" (code 7.0) is used almost
+    only for injuries since 2011. Before the cohort was limited to injuries
+    whose 10-year outcome is knowable, those patients were all RTW and this
+    one answer raised an estimate by about 40 points (38% -> 79% for one
+    patient). It should now move the estimate by no more than a few points
+    (data_pipeline.py, docs/test_report.md section 6.13)."""
+    probs = {}
+    for code in ("1.0", "2.0", "7.0"):
+        for name, base in (("likely", RTW_LIKELY), ("unlikely", RTW_UNLIKELY)):
+            probs[(code, name)] = client.post("/predict", json={**base, "marital_status": code}).json()["rtw_probability"]
+    for name in ("likely", "unlikely"):
+        assert abs(probs[("7.0", name)] - probs[("1.0", name)]) < 0.08
+        assert abs(probs[("7.0", name)] - probs[("2.0", name)]) < 0.08
+
+
+def test_later_retired_codes_read_as_retired():
+    """The 2010s codes 8.0 and 9.0 (retired with / without a disability
+    pension) are outside the training cohort; both are read as 5.0,
+    "Retired", so records saved with them still run, and the form no longer
+    offers them."""
+    retired = client.post("/predict", json={**RTW_LIKELY, "pre_injury_employment_status": "5.0"}).json()
+    for code in ("8.0", "9.0"):
+        r = client.post("/predict", json={**RTW_LIKELY, "pre_injury_employment_status": code})
+        assert r.status_code == 200
+        assert r.json()["rtw_probability"] == retired["rtw_probability"]
+    options = client.get("/category-options").json()["pre_injury_employment_status"]
+    assert "5.0" in options and "8.0" not in options and "9.0" not in options
+
+
 def test_omitted_optional_field_uses_population_mode():
     """Omitting an optional field must give the exact same prediction as
     explicitly sending that field's trained population mode -- this is the

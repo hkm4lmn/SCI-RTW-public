@@ -1,185 +1,185 @@
 {
   "min_group": 100,
   "all_test_patients": {
-    "n": 3369,
-    "accuracy": 0.6759,
+    "n": 3051,
+    "accuracy": 0.6683,
     "accuracy_ci": [
-      0.6592,
-      0.6925
+      0.6516,
+      0.686
     ],
-    "roc_auc": 0.7442,
-    "sensitivity": 0.6296,
-    "specificity": 0.73,
-    "observed_rtw_rate": 0.5393,
-    "mean_estimate": 0.5038
+    "roc_auc": 0.7345,
+    "sensitivity": 0.6618,
+    "specificity": 0.6746,
+    "observed_rtw_rate": 0.4913,
+    "mean_estimate": 0.5005
   },
   "groups": {
     "Sex": {
       "Male": {
-        "n": 2709,
-        "accuracy": 0.6722,
+        "n": 2455,
+        "accuracy": 0.6709,
         "accuracy_ci": [
-          0.6541,
-          0.6884
+          0.6517,
+          0.688
         ],
-        "roc_auc": 0.7391,
-        "sensitivity": 0.6272,
-        "specificity": 0.7256,
-        "observed_rtw_rate": 0.5426,
-        "mean_estimate": 0.5068
+        "roc_auc": 0.7344,
+        "sensitivity": 0.6776,
+        "specificity": 0.6642,
+        "observed_rtw_rate": 0.4953,
+        "mean_estimate": 0.5047
       },
       "Female": {
-        "n": 660,
-        "accuracy": 0.6909,
+        "n": 596,
+        "accuracy": 0.6577,
         "accuracy_ci": [
-          0.6545,
-          0.7258
+          0.6174,
+          0.6946
         ],
-        "roc_auc": 0.7628,
-        "sensitivity": 0.6398,
-        "specificity": 0.7476,
-        "observed_rtw_rate": 0.5258,
-        "mean_estimate": 0.4917
+        "roc_auc": 0.7367,
+        "sensitivity": 0.5936,
+        "specificity": 0.7157,
+        "observed_rtw_rate": 0.4748,
+        "mean_estimate": 0.4832
       }
     },
     "Age at injury": {
       "Under 25": {
-        "n": 1279,
-        "accuracy": 0.6513,
+        "n": 1229,
+        "accuracy": 0.6501,
         "accuracy_ci": [
-          0.6231,
-          0.6771
+          0.6241,
+          0.677
         ],
-        "roc_auc": 0.6841,
-        "sensitivity": 0.4411,
-        "specificity": 0.815,
-        "observed_rtw_rate": 0.4378,
-        "mean_estimate": 0.4172
+        "roc_auc": 0.6986,
+        "sensitivity": 0.5,
+        "specificity": 0.7566,
+        "observed_rtw_rate": 0.415,
+        "mean_estimate": 0.4406
       },
       "25 to 34": {
-        "n": 893,
-        "accuracy": 0.6562,
+        "n": 811,
+        "accuracy": 0.6868,
         "accuracy_ci": [
-          0.6249,
-          0.6876
+          0.656,
+          0.7201
         ],
-        "roc_auc": 0.7254,
-        "sensitivity": 0.5821,
-        "specificity": 0.7382,
-        "observed_rtw_rate": 0.5252,
-        "mean_estimate": 0.4869
+        "roc_auc": 0.7421,
+        "sensitivity": 0.7054,
+        "specificity": 0.6698,
+        "observed_rtw_rate": 0.4772,
+        "mean_estimate": 0.5021
       },
       "45 and over": {
-        "n": 686,
-        "accuracy": 0.7595,
+        "n": 571,
+        "accuracy": 0.6883,
         "accuracy_ci": [
-          0.7274,
-          0.7901
+          0.6515,
+          0.7251
         ],
-        "roc_auc": 0.8164,
-        "sensitivity": 0.8657,
-        "specificity": 0.53,
-        "observed_rtw_rate": 0.6837,
-        "mean_estimate": 0.6489
+        "roc_auc": 0.7461,
+        "sensitivity": 0.7797,
+        "specificity": 0.5392,
+        "observed_rtw_rate": 0.62,
+        "mean_estimate": 0.5732
       },
       "35 to 44": {
-        "n": 511,
-        "accuracy": 0.6595,
+        "n": 440,
+        "accuracy": 0.6591,
         "accuracy_ci": [
-          0.6203,
-          0.7025
+          0.6159,
+          0.7023
         ],
-        "roc_auc": 0.6947,
-        "sensitivity": 0.6834,
-        "specificity": 0.6198,
-        "observed_rtw_rate": 0.6243,
-        "mean_estimate": 0.5554
+        "roc_auc": 0.7216,
+        "sensitivity": 0.7581,
+        "specificity": 0.5312,
+        "observed_rtw_rate": 0.5636,
+        "mean_estimate": 0.5703
       }
     },
     "Education": {
       "High school diploma": {
-        "n": 1804,
-        "accuracy": 0.6386,
+        "n": 1701,
+        "accuracy": 0.622,
         "accuracy_ci": [
-          0.6164,
-          0.6608
+          0.5985,
+          0.6443
         ],
-        "roc_auc": 0.6914,
-        "sensitivity": 0.6227,
-        "specificity": 0.6571,
-        "observed_rtw_rate": 0.5377,
-        "mean_estimate": 0.5103
+        "roc_auc": 0.6706,
+        "sensitivity": 0.6805,
+        "specificity": 0.5612,
+        "observed_rtw_rate": 0.5097,
+        "mean_estimate": 0.5134
       },
       "Below high school": {
-        "n": 966,
-        "accuracy": 0.647,
+        "n": 891,
+        "accuracy": 0.6869,
         "accuracy_ci": [
-          0.6159,
-          0.677
+          0.6565,
+          0.7172
         ],
-        "roc_auc": 0.655,
-        "sensitivity": 0.1639,
-        "specificity": 0.934,
-        "observed_rtw_rate": 0.3727,
-        "mean_estimate": 0.3215
+        "roc_auc": 0.6594,
+        "sensitivity": 0.207,
+        "specificity": 0.9125,
+        "observed_rtw_rate": 0.3199,
+        "mean_estimate": 0.3549
       },
       "Above high school": {
-        "n": 579,
-        "accuracy": 0.8377,
+        "n": 438,
+        "accuracy": 0.8082,
         "accuracy_ci": [
-          0.8083,
-          0.8687
+          0.774,
+          0.8425
         ],
-        "roc_auc": 0.7645,
-        "sensitivity": 0.9873,
-        "specificity": 0.1619,
-        "observed_rtw_rate": 0.8187,
-        "mean_estimate": 0.7816
+        "roc_auc": 0.7343,
+        "sensitivity": 0.991,
+        "specificity": 0.2286,
+        "observed_rtw_rate": 0.7603,
+        "mean_estimate": 0.7401
       },
       "Other, unclassified": {
-        "n": 20,
+        "n": 21,
         "too_few_to_score": true
       }
     },
     "Level of injury": {
       "Cervical": {
-        "n": 1836,
-        "accuracy": 0.6836,
+        "n": 1651,
+        "accuracy": 0.6753,
         "accuracy_ci": [
-          0.6623,
-          0.7059
+          0.6535,
+          0.6978
         ],
-        "roc_auc": 0.7486,
-        "sensitivity": 0.6155,
-        "specificity": 0.7556,
-        "observed_rtw_rate": 0.5142,
-        "mean_estimate": 0.4944
+        "roc_auc": 0.7375,
+        "sensitivity": 0.6192,
+        "specificity": 0.7231,
+        "observed_rtw_rate": 0.4597,
+        "mean_estimate": 0.4861
       },
       "Thoracic": {
-        "n": 1189,
-        "accuracy": 0.6602,
+        "n": 1102,
+        "accuracy": 0.6534,
         "accuracy_ci": [
-          0.6325,
-          0.688
+          0.6243,
+          0.6815
         ],
-        "roc_auc": 0.734,
-        "sensitivity": 0.6174,
-        "specificity": 0.7129,
-        "observed_rtw_rate": 0.5517,
-        "mean_estimate": 0.5014
+        "roc_auc": 0.7177,
+        "sensitivity": 0.6731,
+        "specificity": 0.6323,
+        "observed_rtw_rate": 0.5163,
+        "mean_estimate": 0.501
       },
       "Lumbar or sacral": {
-        "n": 343,
-        "accuracy": 0.688,
+        "n": 297,
+        "accuracy": 0.6835,
         "accuracy_ci": [
-          0.6385,
-          0.7347
+          0.633,
+          0.7374
         ],
-        "roc_auc": 0.7293,
-        "sensitivity": 0.7269,
-        "specificity": 0.622,
-        "observed_rtw_rate": 0.6297,
-        "mean_estimate": 0.5625
+        "roc_auc": 0.7465,
+        "sensitivity": 0.8118,
+        "specificity": 0.5118,
+        "observed_rtw_rate": 0.5724,
+        "mean_estimate": 0.5774
       },
       "Other": {
         "n": 1,
@@ -188,56 +188,56 @@
     },
     "AIS grade": {
       "AIS A": {
-        "n": 1650,
-        "accuracy": 0.6564,
+        "n": 1529,
+        "accuracy": 0.6645,
         "accuracy_ci": [
-          0.6339,
-          0.6788
+          0.6429,
+          0.688
         ],
-        "roc_auc": 0.7294,
-        "sensitivity": 0.4957,
-        "specificity": 0.8117,
-        "observed_rtw_rate": 0.4915,
-        "mean_estimate": 0.4383
+        "roc_auc": 0.7236,
+        "sensitivity": 0.5478,
+        "specificity": 0.7604,
+        "observed_rtw_rate": 0.4513,
+        "mean_estimate": 0.4493
       },
       "AIS D": {
-        "n": 909,
-        "accuracy": 0.7272,
+        "n": 757,
+        "accuracy": 0.7001,
         "accuracy_ci": [
-          0.6975,
-          0.7569
+          0.6671,
+          0.7332
         ],
-        "roc_auc": 0.7769,
-        "sensitivity": 0.8407,
-        "specificity": 0.5172,
-        "observed_rtw_rate": 0.6491,
-        "mean_estimate": 0.6304
-      },
-      "AIS C": {
-        "n": 405,
-        "accuracy": 0.6938,
-        "accuracy_ci": [
-          0.6494,
-          0.7383
-        ],
-        "roc_auc": 0.7613,
-        "sensitivity": 0.6528,
-        "specificity": 0.7407,
-        "observed_rtw_rate": 0.5333,
-        "mean_estimate": 0.5099
+        "roc_auc": 0.7687,
+        "sensitivity": 0.8744,
+        "specificity": 0.4608,
+        "observed_rtw_rate": 0.5786,
+        "mean_estimate": 0.6134
       },
       "AIS B": {
-        "n": 404,
-        "accuracy": 0.6213,
+        "n": 386,
+        "accuracy": 0.6347,
         "accuracy_ci": [
-          0.5743,
-          0.6658
+          0.5907,
+          0.6813
         ],
-        "roc_auc": 0.6524,
-        "sensitivity": 0.5226,
-        "specificity": 0.7171,
-        "observed_rtw_rate": 0.4926,
-        "mean_estimate": 0.4803
+        "roc_auc": 0.701,
+        "sensitivity": 0.6354,
+        "specificity": 0.6341,
+        "observed_rtw_rate": 0.4689,
+        "mean_estimate": 0.4941
+      },
+      "AIS C": {
+        "n": 378,
+        "accuracy": 0.6534,
+        "accuracy_ci": [
+          0.6085,
+          0.7011
+        ],
+        "roc_auc": 0.7094,
+        "sensitivity": 0.6085,
+        "specificity": 0.6984,
+        "observed_rtw_rate": 0.5,
+        "mean_estimate": 0.4868
       },
       "AIS E": {
         "n": 1,
@@ -246,99 +246,99 @@
     },
     "ASIA motor score": {
       "Recorded": {
-        "n": 2083,
-        "accuracy": 0.6716,
+        "n": 1796,
+        "accuracy": 0.6631,
         "accuracy_ci": [
-          0.651,
-          0.6932
+          0.642,
+          0.686
         ],
-        "roc_auc": 0.7414,
-        "sensitivity": 0.6705,
-        "specificity": 0.6736,
-        "observed_rtw_rate": 0.6294,
-        "mean_estimate": 0.5433
+        "roc_auc": 0.7248,
+        "sensitivity": 0.6963,
+        "specificity": 0.6192,
+        "observed_rtw_rate": 0.5702,
+        "mean_estimate": 0.529
       },
       "Not recorded": {
-        "n": 1286,
-        "accuracy": 0.6827,
+        "n": 1255,
+        "accuracy": 0.6757,
         "accuracy_ci": [
-          0.6578,
-          0.7084
+          0.6494,
+          0.7036
         ],
-        "roc_auc": 0.7127,
-        "sensitivity": 0.5237,
-        "specificity": 0.7859,
-        "observed_rtw_rate": 0.3935,
-        "mean_estimate": 0.4398
+        "roc_auc": 0.7264,
+        "sensitivity": 0.5874,
+        "specificity": 0.7295,
+        "observed_rtw_rate": 0.3785,
+        "mean_estimate": 0.4597
       }
     },
     "Race (not a model input)": {
       "White": {
-        "n": 2475,
-        "accuracy": 0.6651,
+        "n": 2238,
+        "accuracy": 0.6609,
         "accuracy_ci": [
-          0.6448,
-          0.6844
+          0.6412,
+          0.6805
         ],
-        "roc_auc": 0.731,
-        "sensitivity": 0.6552,
-        "specificity": 0.679,
-        "observed_rtw_rate": 0.5859,
-        "mean_estimate": 0.5314
+        "roc_auc": 0.7216,
+        "sensitivity": 0.7016,
+        "specificity": 0.6127,
+        "observed_rtw_rate": 0.542,
+        "mean_estimate": 0.5264
       },
       "Black": {
-        "n": 607,
-        "accuracy": 0.7084,
+        "n": 569,
+        "accuracy": 0.6837,
         "accuracy_ci": [
-          0.6721,
-          0.7446
+          0.645,
+          0.7188
         ],
-        "roc_auc": 0.7327,
-        "sensitivity": 0.527,
-        "specificity": 0.8279,
-        "observed_rtw_rate": 0.397,
-        "mean_estimate": 0.4259
+        "roc_auc": 0.7098,
+        "sensitivity": 0.4877,
+        "specificity": 0.7923,
+        "observed_rtw_rate": 0.3568,
+        "mean_estimate": 0.4306
       },
       "Other or unknown": {
-        "n": 287,
-        "accuracy": 0.7003,
+        "n": 244,
+        "accuracy": 0.7008,
         "accuracy_ci": [
-          0.6515,
-          0.7491
+          0.6434,
+          0.7582
         ],
-        "roc_auc": 0.7431,
-        "sensitivity": 0.5317,
-        "specificity": 0.8323,
-        "observed_rtw_rate": 0.439,
-        "mean_estimate": 0.4303
+        "roc_auc": 0.738,
+        "sensitivity": 0.506,
+        "specificity": 0.8012,
+        "observed_rtw_rate": 0.3402,
+        "mean_estimate": 0.4252
       }
     },
     "Hispanic origin (not a model input)": {
       "Not Hispanic": {
-        "n": 3047,
-        "accuracy": 0.6734,
+        "n": 2780,
+        "accuracy": 0.6644,
         "accuracy_ci": [
-          0.6564,
-          0.6902
+          0.6475,
+          0.6817
         ],
-        "roc_auc": 0.7419,
-        "sensitivity": 0.6382,
-        "specificity": 0.7158,
-        "observed_rtw_rate": 0.5461,
-        "mean_estimate": 0.5108
+        "roc_auc": 0.7322,
+        "sensitivity": 0.6707,
+        "specificity": 0.658,
+        "observed_rtw_rate": 0.5025,
+        "mean_estimate": 0.5077
       },
       "Hispanic": {
-        "n": 300,
-        "accuracy": 0.7067,
+        "n": 249,
+        "accuracy": 0.7189,
         "accuracy_ci": [
-          0.6533,
-          0.7601
+          0.6627,
+          0.7751
         ],
-        "roc_auc": 0.7476,
-        "sensitivity": 0.5221,
-        "specificity": 0.8598,
-        "observed_rtw_rate": 0.4533,
-        "mean_estimate": 0.4261
+        "roc_auc": 0.722,
+        "sensitivity": 0.5176,
+        "specificity": 0.8232,
+        "observed_rtw_rate": 0.3414,
+        "mean_estimate": 0.4169
       },
       "Unknown": {
         "n": 22,

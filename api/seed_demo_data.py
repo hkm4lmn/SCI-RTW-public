@@ -155,9 +155,9 @@ def make_profile(rng, sex=None):
     if age < 23:
         employment = pick(rng, [("6.0", 50), ("1.0", 35), ("7.0", 15)])
     elif age >= 60:
-        employment = pick(rng, [("9.0", 45), ("1.0", 45), ("2.0", 10 if sex == "2.0" else 0)])
+        employment = pick(rng, [("5.0", 45), ("1.0", 45), ("2.0", 10 if sex == "2.0" else 0)])
     else:
-        employment = pick(rng, [("1.0", 52), ("7.0", 30), ("2.0", 12 if sex == "2.0" else 1), ("8.0", 5),
+        employment = pick(rng, [("1.0", 52), ("7.0", 30), ("2.0", 12 if sex == "2.0" else 1), ("5.0", 5),
                                  ("3.0", 2)])
 
     if employment == "6.0":
@@ -274,7 +274,7 @@ SOCIAL = {"1.0": ["Employer has been informed and is keeping the post open.",
                   "Was in the final year of college at the time of injury."],
           "7.0": ["Was looking for work before the injury.", "Between jobs at the time of injury."],
           "2.0": ["Main carer for two young children."],
-          "9.0": ["Retired; lives with spouse."],
+          "5.0": ["Retired; lives with spouse."],
           "3.0": ["Was in on-the-job training as a technician."]}
 NOTES_RTW = [
     "Good candidate for early vocational rehabilitation referral. Review at 3 months.",

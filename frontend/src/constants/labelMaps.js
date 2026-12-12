@@ -48,7 +48,7 @@ export const LABEL_MAPS = {
   pre_injury_employment_status: {
     "1.0": "Working (competitive labor market)", "2.0": "Homemaker",
     "3.0": "On-the-job training", "4.0": "Sheltered workshop",
-    "5.0": "Retired (legacy code)", "6.0": "Student", "7.0": "Unemployed",
+    "5.0": "Retired", "6.0": "Student", "7.0": "Unemployed",
     "8.0": "Retired, disability pension", "9.0": "Retired, non-disability",
     "10.0": "Other, unclassified",
   },

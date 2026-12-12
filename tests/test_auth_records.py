@@ -516,3 +516,64 @@ def test_profile_photo_rejects_non_images(client):
                           (fake_png, 422),                                # says PNG, is not
                           ("data:image/jpeg;base64," + "/9j/" + "A" * 300_000, 413)]:  # too large
         assert client.put("/auth/me/avatar", headers=headers, json={"image": image}).status_code == status, image
+
+
+# ---------------- Reviews, export, calibration ----------------
+def test_review_done_and_snooze_set_the_next_review(client, doctor_headers):
+    from datetime import date, timedelta
+    p = new_profile(client, doctor_headers, "REV-001")
+    # No assessment yet: nothing to review.
+    assert client.post(f"/patients/{p['id']}/review", headers=doctor_headers,
+                       json={"action": "done"}).status_code == 409
+    client.post(f"/patients/{p['id']}/predictions", headers=doctor_headers, json=PATIENT_DATA)
+    r = client.post(f"/patients/{p['id']}/review", headers=doctor_headers, json={"action": "done"})
+    assert r.status_code == 200
+    assert r.json()["next_review_at"] == (date.today() + timedelta(weeks=12)).isoformat()
+    # Snoozing moves that date on by two weeks.
+    r = client.post(f"/patients/{p['id']}/review", headers=doctor_headers, json={"action": "snooze"})
+    assert r.json()["next_review_at"] == (date.today() + timedelta(weeks=12, days=14)).isoformat()
+    # The history carries the date, so the dashboard can show it.
+    rows = client.get(f"/predictions?patient_id={p['id']}", headers=doctor_headers).json()
+    assert rows[0]["patient"]["next_review_at"] == r.json()["next_review_at"]
+    assert client.post(f"/patients/{p['id']}/review", headers=doctor_headers,
+                       json={"action": "later"}).status_code == 422
+
+
+def test_only_clinicians_can_record_reviews_and_export(client, doctor_headers, admin_headers):
+    p = new_profile(client, doctor_headers, "REV-002")
+    client.post(f"/patients/{p['id']}/predictions", headers=doctor_headers, json=PATIENT_DATA)
+    patient = make_user(client, "rev_patient", "patient")
+    for headers in (patient, admin_headers):
+        assert client.post(f"/patients/{p['id']}/review", headers=headers,
+                           json={"action": "done"}).status_code == 403
+        assert client.get("/predictions/export", headers=headers).status_code == 403
+    assert client.get("/predictions/export").status_code == 401
+
+
+def test_export_is_a_csv_of_saved_predictions(client, doctor_headers, admin_headers):
+    import csv, io
+    p = new_profile(client, doctor_headers, "EXP-001")
+    saved = client.post(f"/patients/{p['id']}/predictions", headers=doctor_headers, json=PATIENT_DATA).json()
+    # A note that Excel would run as a formula is written as plain text.
+    client.patch(f"/predictions/{saved['prediction_id']}/notes", headers=doctor_headers,
+                 json={"clinician_notes": "=HYPERLINK(\"http://x\")"})
+    r = client.get(f"/predictions/export?patient_id={p['id']}", headers=doctor_headers)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/csv")
+    assert "attachment" in r.headers["content-disposition"]
+    rows = list(csv.DictReader(io.StringIO(r.text.lstrip("\ufeff"))))
+    assert len(rows) == 1
+    assert rows[0]["patient_code"] == "EXP-001"
+    assert float(rows[0]["rtw_probability"]) == saved["rtw_probability"]
+    assert rows[0]["clinician_notes"].startswith("'=")
+    log = client.get("/audit-log", headers=admin_headers).json()
+    assert any(e["action"] == "predictions.exported" and e["target"] == "EXP-001" for e in log)
+
+
+def test_model_info_gives_calibration_curves(client, doctor_headers):
+    cal = client.get("/model-info", headers=doctor_headers).json()["layer1"]["evaluation"]["calibration"]
+    assert set(cal) >= {"xgboost", "random_forest", "logistic_regression"}
+    curve = cal["xgboost"]["curve"]
+    assert len(curve) >= 5
+    assert all(0 <= b["mean_predicted"] <= 1 and 0 <= b["observed_rate"] <= 1 for b in curve)
+    assert 0 < cal["xgboost"]["brier_score"] < 0.25

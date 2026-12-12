@@ -31,6 +31,18 @@ Fix implemented here (LABEL_MODE = "fixed_horizon", the default):
         enough to say "no" with confidence).
     Patients whose last valid record is < 10 and never RTW-positive are
     EXCLUDED (censored - we don't actually know their year-10 outcome).
+  - Only patients injured in or before 2011 (DATA_END_YEAR - 10) are used.
+    Testing found that the rule above still let recent injuries in one-sidedly:
+    nobody injured after 2011 can have been followed for ten years by the
+    2021 data release, so a recent patient entered the cohort only if they
+    had already returned to work. 99% of the 1,814 such patients were "RTW",
+    against 49% of everyone injured earlier, and the model read anything
+    typical of recent records as a sign of return to work: "Living with
+    significant other", a marital status code used almost only since 2011,
+    raised a patient's estimate by 32 points on average (38% -> 79% for one
+    patient). With the cut, every patient in the cohort could have been
+    followed to year 10, whatever their outcome, and that code moves the
+    estimate by about 1 point (docs/test_report.md section 6.13).
   - race, hispanic_origin, and the PHQ-9 depression score are dropped from
     the predictor set entirely (not just hidden in the UI).
 
@@ -73,6 +85,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 RANDOM_STATE = 42
 HORIZON_YEARS = 10
+DATA_END_YEAR = 2021  # last year covered by the NSCISC 2021 public release
 LABEL_MODE = "fixed_horizon"  # "fixed_horizon" (default/fixed) or "any_followup" (original, biased)
 
 # ----------------------------------------------------------------------------
@@ -85,6 +98,12 @@ LABEL_MODE = "fixed_horizon"  # "fixed_horizon" (default/fixed) or "any_followup
 #   Excluded            : 99 (unknown), blank
 RTW_CODES = {1, 3, 4, 10}
 NONRTW_CODES = {2, 5, 6, 7, 8, 9}
+
+
+def injury_years():
+    """Year of injury per patient (UniID), from Form I's injury date."""
+    f1 = pd.read_csv(str(find_data_dir() / "f1_public_2021.csv"), usecols=["UniID", "AInjDt"], low_memory=False)
+    return pd.to_numeric(f1["AInjDt"].astype(str).str[:4], errors="coerce").set_axis(f1["UniID"])
 
 
 def build_targets(mode=LABEL_MODE, horizon=HORIZON_YEARS):
@@ -125,6 +144,12 @@ def build_targets(mode=LABEL_MODE, horizon=HORIZON_YEARS):
         ).reindex(max_year.index, fill_value=False)
         observed_to_horizon = max_year >= horizon
         include = event_by_horizon | observed_to_horizon
+
+        # Only patients whose year-`horizon` follow-up could have happened
+        # before the data ends (see module docstring: without this, recent
+        # injuries are included only when the outcome was RTW).
+        cutoff = DATA_END_YEAR - horizon
+        include &= injury_years().reindex(include.index).le(cutoff).fillna(False).astype(bool)
 
         layer1 = event_by_horizon[include].astype(int).rename("rtw_status")
 
@@ -382,6 +407,7 @@ def main():
     report = {
         "label_mode": LABEL_MODE,
         "horizon_years": HORIZON_YEARS if LABEL_MODE == "fixed_horizon" else None,
+        "injured_in_or_before": DATA_END_YEAR - HORIZON_YEARS if LABEL_MODE == "fixed_horizon" else None,
         "total_patients_form1": 35675,
         "valid_followup_records": 71292,
         "patients_with_valid_outcome": int(len(df)),

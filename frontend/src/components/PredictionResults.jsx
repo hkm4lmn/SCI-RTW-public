@@ -1,6 +1,7 @@
 import React from "react";
 import { FIELD_LABELS, describeValue } from "../constants/labelMaps.js";
 import { ProbabilityScale } from "./charts.jsx";
+import WhatIf from "./WhatIf.jsx";
 
 const TIMING_ORDER = ["Year 1", "Year 5", "By Year 10"];
 
@@ -8,6 +9,7 @@ const formatDate = (d) => d.toLocaleDateString(undefined, { day: "numeric", mont
 
 export default function PredictionResults({
   result, patient, onNewPrediction, actionLabel = "New Assessment", assessedAt, enteredBy, children,
+  input = null, // the entered details; given, the "What if?" panel is shown
 }) {
   const isRtw = result.rtw_status === "RTW";
   // Chronological, so the three bars read as a timeline.
@@ -126,6 +128,8 @@ export default function PredictionResults({
           );
         })}
       </div>
+
+      {input && <WhatIf input={input} result={result} />}
 
       {suggestions.length > 0 && (
         <div className="panel">

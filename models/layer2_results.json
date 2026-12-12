@@ -1,26 +1,26 @@
 {
   "logistic_regression": {
     "metrics": {
-      "accuracy": 0.5294,
-      "precision_macro": 0.4574,
-      "recall_macro": 0.4912,
-      "f1_macro": 0.4593,
-      "roc_auc_ovr": 0.7086,
+      "accuracy": 0.5163,
+      "precision_macro": 0.4597,
+      "recall_macro": 0.4812,
+      "f1_macro": 0.4605,
+      "roc_auc_ovr": 0.6891,
       "confusion_matrix": [
         [
-          158,
-          59,
-          59
+          149,
+          69,
+          58
         ],
         [
-          171,
-          678,
-          226
+          125,
+          515,
+          161
         ],
         [
-          177,
-          163,
-          126
+          169,
+          143,
+          110
         ]
       ],
       "classes": [
@@ -36,109 +36,109 @@
     },
     "feature_importance": [
       {
-        "feature": "education_level_6.0",
-        "importance": 0.39498
-      },
-      {
-        "feature": "education_level_1.0",
-        "importance": 0.38941
-      },
-      {
         "feature": "pre_injury_employment_status_6.0",
-        "importance": 0.34833
+        "importance": 0.39535
       },
       {
         "feature": "pre_injury_employment_status_10.0",
-        "importance": 0.33461
+        "importance": 0.39057
       },
       {
-        "feature": "education_level_2.0",
-        "importance": 0.27228
+        "feature": "education_level_1.0",
+        "importance": 0.35245
       },
       {
-        "feature": "education_level_7.0",
-        "importance": 0.26422
-      },
-      {
-        "feature": "marital_status_7.0",
-        "importance": 0.25021
+        "feature": "education_level_6.0",
+        "importance": 0.3297
       },
       {
         "feature": "pre_injury_employment_status_1.0",
-        "importance": 0.24989
-      },
-      {
-        "feature": "injury_cause_77.0",
-        "importance": 0.24854
-      },
-      {
-        "feature": "injury_cause_76.0",
-        "importance": 0.24052
-      },
-      {
-        "feature": "age_at_injury",
-        "importance": 0.23153
-      },
-      {
-        "feature": "injury_cause_25.0",
-        "importance": 0.21394
-      },
-      {
-        "feature": "neuro_level_discharge_C02",
-        "importance": 0.2042
-      },
-      {
-        "feature": "aisgrade_discharge_D",
-        "importance": 0.20317
-      },
-      {
-        "feature": "associated_injury_1.0",
-        "importance": 0.19364
-      },
-      {
-        "feature": "vertebral_injury_level_0.0",
-        "importance": 0.19267
+        "importance": 0.23651
       },
       {
         "feature": "injury_completeness_discharge_6.0",
-        "importance": 0.18639
+        "importance": 0.22652
+      },
+      {
+        "feature": "education_level_7.0",
+        "importance": 0.22327
+      },
+      {
+        "feature": "injury_cause_77.0",
+        "importance": 0.22048
+      },
+      {
+        "feature": "education_level_2.0",
+        "importance": 0.21916
+      },
+      {
+        "feature": "aisgrade_discharge_D",
+        "importance": 0.21861
+      },
+      {
+        "feature": "injury_cause_23.0",
+        "importance": 0.21719
+      },
+      {
+        "feature": "age_at_injury",
+        "importance": 0.19909
+      },
+      {
+        "feature": "injury_cause_76.0",
+        "importance": 0.18377
+      },
+      {
+        "feature": "injury_cause_9.0",
+        "importance": 0.18258
       },
       {
         "feature": "pre_injury_employment_status_5.0",
-        "importance": 0.17559
+        "importance": 0.15854
+      },
+      {
+        "feature": "education_level_3.0",
+        "importance": 0.14499
       },
       {
         "feature": "injury_completeness_discharge_5.0",
-        "importance": 0.16123
+        "importance": 0.14473
       },
       {
-        "feature": "associated_injury_0.0",
-        "importance": 0.15741
+        "feature": "aisgrade_discharge_B",
+        "importance": 0.14297
+      },
+      {
+        "feature": "injury_cause_25.0",
+        "importance": 0.14163
+      },
+      {
+        "feature": "neuro_level_discharge_L05",
+        "importance": 0.13842
       }
     ]
   },
   "random_forest": {
     "metrics": {
-      "accuracy": 0.5575,
-      "precision_macro": 0.4653,
-      "recall_macro": 0.4837,
-      "f1_macro": 0.47,
-      "roc_auc_ovr": 0.7028,
+      "accuracy": 0.5317,
+      "precision_macro": 0.4587,
+      "recall_macro": 0.473,
+      "f1_macro": 0.4595,
+      "roc_auc_ovr": 0.6973,
       "confusion_matrix": [
         [
-          128,
-          78,
-          70
+          129,
+          82,
+          65
         ],
         [
-          128,
-          750,
-          197
+          106,
+          563,
+          132
         ],
         [
-          133,
-          198,
-          135
+          150,
+          167,
+          105
         ]
       ],
       "classes": [
@@ -155,108 +155,108 @@
     "feature_importance": [
       {
         "feature": "age_at_injury",
-        "importance": 0.25014
+        "importance": 0.25509
       },
       {
         "feature": "asia_motor_total_discharge",
-        "importance": 0.09037
+        "importance": 0.10928
       },
       {
         "feature": "pre_injury_employment_status_6.0",
-        "importance": 0.08874
+        "importance": 0.10214
       },
       {
         "feature": "pre_injury_employment_status_1.0",
-        "importance": 0.0624
+        "importance": 0.06927
       },
       {
         "feature": "aisgrade_discharge_D",
-        "importance": 0.04403
+        "importance": 0.04948
       },
       {
         "feature": "marital_status_1.0",
-        "importance": 0.04224
-      },
-      {
-        "feature": "education_level_2.0",
-        "importance": 0.02217
+        "importance": 0.04552
       },
       {
         "feature": "marital_status_2.0",
-        "importance": 0.01933
+        "importance": 0.02792
       },
       {
         "feature": "pre_injury_employment_status_7.0",
-        "importance": 0.01672
+        "importance": 0.02225
+      },
+      {
+        "feature": "education_level_2.0",
+        "importance": 0.02165
       },
       {
         "feature": "education_level_3.0",
-        "importance": 0.0164
-      },
-      {
-        "feature": "associated_injury_0.0",
-        "importance": 0.01539
-      },
-      {
-        "feature": "associated_injury_1.0",
-        "importance": 0.01472
+        "importance": 0.01759
       },
       {
         "feature": "injury_cause_1.0",
-        "importance": 0.01393
+        "importance": 0.01662
       },
       {
         "feature": "education_level_1.0",
-        "importance": 0.01279
+        "importance": 0.01292
       },
       {
         "feature": "education_level_5.0",
-        "importance": 0.00978
+        "importance": 0.01146
       },
       {
         "feature": "injury_completeness_discharge_2.0",
-        "importance": 0.00869
-      },
-      {
-        "feature": "injury_completeness_discharge_5.0",
-        "importance": 0.00833
+        "importance": 0.01113
       },
       {
         "feature": "injury_cause_30.0",
-        "importance": 0.00829
+        "importance": 0.01029
       },
       {
-        "feature": "neuro_level_discharge_C06",
-        "importance": 0.00816
+        "feature": "injury_completeness_discharge_5.0",
+        "importance": 0.00942
       },
       {
-        "feature": "vertebral_injury_level_0.0",
-        "importance": 0.0078
+        "feature": "aisgrade_discharge_A",
+        "importance": 0.00918
+      },
+      {
+        "feature": "injury_cause_10.0",
+        "importance": 0.00882
+      },
+      {
+        "feature": "injury_completeness_discharge_4.0",
+        "importance": 0.00866
+      },
+      {
+        "feature": "injury_completeness_discharge_1.0",
+        "importance": 0.00836
       }
     ]
   },
   "xgboost": {
     "metrics": {
-      "accuracy": 0.5405,
-      "precision_macro": 0.4561,
-      "recall_macro": 0.4821,
-      "f1_macro": 0.4596,
-      "roc_auc_ovr": 0.707,
+      "accuracy": 0.5203,
+      "precision_macro": 0.4603,
+      "recall_macro": 0.4759,
+      "f1_macro": 0.4618,
+      "roc_auc_ovr": 0.6901,
       "confusion_matrix": [
         [
-          141,
-          71,
-          64
+          135,
+          72,
+          69
         ],
         [
-          156,
-          715,
-          204
+          123,
+          526,
+          152
         ],
         [
+          146,
           157,
-          183,
-          126
+          119
         ]
       ],
       "classes": [
@@ -273,83 +273,83 @@
     "feature_importance": [
       {
         "feature": "pre_injury_employment_status_6.0",
-        "importance": 0.09631
+        "importance": 0.09807
       },
       {
         "feature": "pre_injury_employment_status_1.0",
-        "importance": 0.07887
-      },
-      {
-        "feature": "age_at_injury",
-        "importance": 0.05831
+        "importance": 0.03184
       },
       {
         "feature": "aisgrade_discharge_D",
-        "importance": 0.03871
+        "importance": 0.02405
       },
       {
-        "feature": "marital_status_1.0",
-        "importance": 0.02607
-      },
-      {
-        "feature": "associated_injury_0.0",
-        "importance": 0.02267
-      },
-      {
-        "feature": "marital_status_2.0",
-        "importance": 0.02043
-      },
-      {
-        "feature": "education_level_6.0",
-        "importance": 0.02036
-      },
-      {
-        "feature": "education_level_2.0",
-        "importance": 0.02034
-      },
-      {
-        "feature": "pre_injury_employment_status_10.0",
-        "importance": 0.01992
-      },
-      {
-        "feature": "education_level_1.0",
-        "importance": 0.01953
-      },
-      {
-        "feature": "associated_injury_1.0",
-        "importance": 0.01842
-      },
-      {
-        "feature": "vertebral_injury_level_0.0",
-        "importance": 0.0183
-      },
-      {
-        "feature": "vertebral_injury_level_1.0",
-        "importance": 0.01799
+        "feature": "age_at_injury",
+        "importance": 0.02282
       },
       {
         "feature": "pre_injury_employment_status_7.0",
-        "importance": 0.01769
+        "importance": 0.02038
       },
       {
-        "feature": "education_level_5.0",
-        "importance": 0.01587
+        "feature": "education_level_1.0",
+        "importance": 0.0175
       },
       {
-        "feature": "education_level_3.0",
-        "importance": 0.01495
+        "feature": "education_level_6.0",
+        "importance": 0.01689
       },
       {
-        "feature": "injury_completeness_discharge_5.0",
-        "importance": 0.01324
+        "feature": "pre_injury_employment_status_10.0",
+        "importance": 0.01393
       },
       {
-        "feature": "asia_motor_total_discharge",
-        "importance": 0.01299
+        "feature": "pre_injury_employment_status_5.0",
+        "importance": 0.01354
+      },
+      {
+        "feature": "vertebral_injury_level_0.0",
+        "importance": 0.01348
       },
       {
         "feature": "injury_cause_20.0",
-        "importance": 0.01251
+        "importance": 0.01323
+      },
+      {
+        "feature": "injury_completeness_discharge_5.0",
+        "importance": 0.01302
+      },
+      {
+        "feature": "injury_cause_23.0",
+        "importance": 0.01278
+      },
+      {
+        "feature": "education_level_7.0",
+        "importance": 0.0123
+      },
+      {
+        "feature": "neuro_level_discharge_T06",
+        "importance": 0.01218
+      },
+      {
+        "feature": "injury_cause_3.0",
+        "importance": 0.01216
+      },
+      {
+        "feature": "injury_cause_77.0",
+        "importance": 0.01193
+      },
+      {
+        "feature": "associated_injury_0.0",
+        "importance": 0.01187
+      },
+      {
+        "feature": "education_level_2.0",
+        "importance": 0.0117
+      },
+      {
+        "feature": "marital_status_2.0",
+        "importance": 0.0117
       }
     ]
   }

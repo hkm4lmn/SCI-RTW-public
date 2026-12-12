@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { getLabel } from "../constants/labelMaps.js";
 import PredictionResults from "./PredictionResults.jsx";
+import PatientResultView from "./PatientResultView.jsx";
+import { TrendChart } from "./charts.jsx";
 
 function NotesPanel({ record, canEdit, onChanged }) {
   const [notes, setNotes] = useState(record.clinician_notes);
@@ -58,20 +60,56 @@ export default function PatientHistory({ history, role, initialPatientId, onChan
   const isPatient = role === "patient";
   const [patientFilter, setPatientFilter] = useState(initialPatientId ? String(initialPatientId) : "");
   const [openId, setOpenId] = useState(null);
+  const [detail, setDetail] = useState(false); // a patient chose the detailed report
+  const [exportNote, setExportNote] = useState(null);
 
   const patientsInHistory = [...new Map(history.map((h) => [h.patient.id, h.patient])).values()];
   const shown = patientFilter ? history.filter((h) => String(h.patient.id) === patientFilter) : history;
   const open = history.find((h) => h.id === openId);
+  const openRecord = (id) => { setOpenId(id); setDetail(false); };
+
+  // One patient's assessments, oldest first, for the progress chart: the
+  // patient chosen in the filter, or a patient's own records.
+  const shownPatients = new Set(shown.map((h) => h.patient.id));
+  const trend = shownPatients.size === 1 && shown.length >= 2
+    ? [...shown].reverse().map((h) => {
+        const d = new Date(h.timestamp);
+        return {
+          value: h.result.rtw_probability,
+          label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+          title: d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }),
+        };
+      })
+    : null;
+
+  async function exportCsv() {
+    setExportNote(null);
+    try {
+      const name = await api.exportPredictions(patientFilter || null);
+      setExportNote(`Downloaded ${name}.`);
+    } catch (e) {
+      setExportNote(`Couldn't export: ${e.message}`);
+    }
+  }
+
+  if (open && isPatient && !detail) {
+    return (
+      <PatientResultView record={open} onBack={() => setOpenId(null)} onShowDetail={() => setDetail(true)}>
+        <NotesPanel record={open} canEdit={false} onChanged={onChanged} />
+      </PatientResultView>
+    );
+  }
 
   if (open) {
     return (
       <PredictionResults
         result={open.result}
         patient={open.patient}
-        onNewPrediction={() => setOpenId(null)}
-        actionLabel="Back to history"
+        onNewPrediction={() => (isPatient ? setDetail(false) : setOpenId(null))}
+        actionLabel={isPatient ? "Back to the simple view" : "Back to history"}
         assessedAt={open.timestamp}
         enteredBy={open.entered_by}
+        input={isPatient ? null : open.input}
       >
         <NotesPanel record={open} canEdit={!isPatient} onChanged={onChanged} />
       </PredictionResults>
@@ -80,19 +118,42 @@ export default function PatientHistory({ history, role, initialPatientId, onChan
 
   return (
     <div>
-      <div className="page-header">
-        <h2>{isPatient ? "My Results" : "Patient Assessment History"}</h2>
-        <p>
-          {isPatient
-            ? "Return-to-work assessments your care team has recorded for you."
-            : `${shown.length} saved assessment${shown.length !== 1 ? "s" : ""}, newest first.`}
-        </p>
+      <div className="page-header with-action">
+        <div>
+          <h2>{isPatient ? "My Results" : "Patient Assessment History"}</h2>
+          <p>
+            {isPatient
+              ? "Return-to-work assessments your care team has recorded for you."
+              : `${shown.length} saved assessment${shown.length !== 1 ? "s" : ""}, newest first.`}
+          </p>
+        </div>
+        {!isPatient && history.length > 0 && (
+          <div className="header-actions">
+            {exportNote && <span className="hint">{exportNote}</span>}
+            <button className="btn ghost" onClick={exportCsv}>
+              {patientFilter ? "Export this patient (CSV)" : "Export all (CSV)"}
+            </button>
+          </div>
+        )}
       </div>
 
       {isPatient && (
         <div className="disclaimer">
           These are statistical estimates to support discussion with your care team. They are
           not a diagnosis or a guarantee of outcome.
+        </div>
+      )}
+
+      {trend && (
+        <div className="panel">
+          <h3>{isPatient ? "Your estimate over time" : "Progress over time"}</h3>
+          <p className="sub">
+            {isPatient
+              ? "Your estimated chance of returning to work at each assessment."
+              : `Estimated RTW probability at each of ${shown[0].patient.full_name}'s ${shown.length} assessments.`}
+            {" "}Above the 50% line the model expects a return to work.
+          </p>
+          <TrendChart points={trend} />
         </div>
       )}
 
@@ -147,7 +208,7 @@ export default function PatientHistory({ history, role, initialPatientId, onChan
                   <td>{Math.round(h.result.rtw_probability * 100)}%</td>
                   <td>{h.result.rtw_timing || "—"}</td>
                   <td className="row-actions">
-                    <button className="link" onClick={() => setOpenId(h.id)}>View</button>
+                    <button className="link" onClick={() => openRecord(h.id)}>View</button>
                   </td>
                 </tr>
               ))}

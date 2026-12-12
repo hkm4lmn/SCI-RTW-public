@@ -83,10 +83,29 @@ export const api = {
   updatePatient: (id, data) => send("PUT", `/patients/${id}`, data),
   deletePatient: (id) => send("DELETE", `/patients/${id}`),
 
+  predict: (patient) => send("POST", "/predict", patient),
   savePrediction: (patientId, patient) => send("POST", `/patients/${patientId}/predictions`, patient),
   listPredictions: () => request("/predictions"),
   updateNotes: (predictionId, clinician_notes) =>
     send("PATCH", `/predictions/${predictionId}/notes`, { clinician_notes }),
+  recordReview: (patientId, action) => send("POST", `/patients/${patientId}/review`, { action }),
+  // Downloads the CSV through the browser; the file name comes from the API.
+  exportPredictions: async (patientId) => {
+    const res = await fetch(`${BASE_URL}/predictions/export${patientId ? `?patient_id=${patientId}` : ""}`,
+                            { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(errorMessage(body, res.status));
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "predictions.csv";
+    const url = URL.createObjectURL(await res.blob());
+    const link = Object.assign(document.createElement("a"), { href: url, download: name });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    return name;
+  },
 
   listUsers: () => request("/users"),
   createUser: (data) => send("POST", "/users", data),

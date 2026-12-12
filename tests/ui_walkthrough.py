@@ -331,6 +331,38 @@ with sync_playwright() as p:
           page.evaluate("localStorage.getItem('sci_rtw_prediction_history')") is None
           and page.locator("table.history tbody tr").filter(has_text=code_b).count() == 1)
 
+    # --- export the history as a CSV file ---
+    with page.expect_download() as dl:
+        page.click("button:has-text('Export all (CSV)')")
+    csv_text = open(dl.value.path(), encoding="utf-8-sig").read()
+    check("history exports as a CSV with both saved predictions",
+          dl.value.suggested_filename.endswith(".csv") and csv_text.startswith("assessed_at,patient_code")
+          and code_a in csv_text and code_b in csv_text)
+
+    # --- progress over time: a second assessment for the same patient ---
+    api_base = page.evaluate("() => performance.getEntriesByType('resource').map(e => e.name).find(n => n.includes('/predictions'))").split("/predictions")[0]
+    page.evaluate("""async ([base, code]) => {
+        const h = { Authorization: `Bearer ${localStorage.getItem('sci_rtw_auth_token')}`, 'Content-Type': 'application/json' };
+        const rows = await (await fetch(`${base}/predictions`, { headers: h })).json();
+        const first = rows.find((r) => r.patient.patient_code === code);
+        const input = { ...first.input, asia_motor_total_discharge: 60 };
+        await fetch(`${base}/patients/${first.patient.id}/predictions`, { method: 'POST', headers: h, body: JSON.stringify(input) });
+    }""", [api_base, code_b])
+    page.reload()
+    page.wait_for_selector(".api-status.ok")
+    page.click(".app-nav button:has-text('Patient History')")
+    page.wait_for_selector("table.history")
+    page.select_option("select[aria-label='Filter by patient']", label=f"Blair Walkthrough ({code_b})")
+    page.wait_for_selector(".trend-chart")
+    check("a patient with two assessments gets a progress chart with both points",
+          page.locator(".trend-chart .trend-point").count() == 2)
+    check("the export button follows the patient filter",
+          page.locator("button:has-text('Export this patient (CSV)')").count() == 1)
+    settle(page)
+    page.screenshot(path=f"{OUT}/22_progress_chart.png", full_page=True)
+    page.select_option("select[aria-label='Filter by patient']", value="")
+    check("all patients together give no progress chart", page.locator(".trend-chart").count() == 0)
+
     # --- open a saved record + clinician notes (Prediction Report) ---
     page.locator("table.history tbody tr", has_text=code_a).locator("button:has-text('View')").click()
     page.wait_for_selector("text=Clinician notes")
@@ -347,6 +379,27 @@ with sync_playwright() as p:
     settle(page)
     page.screenshot(path=f"{OUT}/13_history_record_notes.png", full_page=True)
 
+    # --- What if? Change a detail and recalculate; nothing is saved ---
+    saved_before = page.evaluate("""async (base) => (await (await fetch(`${base}/predictions`,
+        { headers: { Authorization: `Bearer ${localStorage.getItem('sci_rtw_auth_token')}` } })).json()).length""", api_base)
+    whatif = page.locator(".what-if")
+    check("a saved record offers What if?", whatif.count() == 1)
+    page.fill("#whatif_asia_motor_total_discharge", "5")
+    page.fill("#whatif_age_at_injury", "60")
+    check("What if? counts the changed details", "2 details changed." in whatif.inner_text())
+    page.click("button:has-text('Recalculate')")
+    page.wait_for_selector(".what-if-answer")
+    answer = whatif.locator(".what-if-answer").inner_text()
+    check("What if? shows the estimate before and after the changes",
+          "This assessment" in answer and "With the changes" in answer and "points" in answer)
+    saved_after = page.evaluate("""async (base) => (await (await fetch(`${base}/predictions`,
+        { headers: { Authorization: `Bearer ${localStorage.getItem('sci_rtw_auth_token')}` } })).json()).length""", api_base)
+    check("What if? saves nothing", saved_after == saved_before)
+    whatif.scroll_into_view_if_needed()
+    whatif.screenshot(path=f"{OUT}/23_what_if.png")
+    page.click("button:has-text('Reset')")
+    check("Reset puts the entered details back", "No changes yet." in whatif.inner_text())
+
     # --- printed report: the same record as it comes out on paper ---
     check("results page offers a Print report button",
           page.locator("button:has-text('Print report')").count() == 1)
@@ -355,6 +408,7 @@ with sync_playwright() as p:
     check("printed report leaves out the navigation and buttons",
           not page.locator(".app-nav").is_visible()
           and not page.locator("button:has-text('Back to history')").is_visible())
+    check("printed report leaves out What if?", not page.locator(".what-if").is_visible())
     header = page.locator(".report-header")
     check("printed report is headed with the patient and who entered it",
           header.is_visible() and code_a in header.inner_text() and "Entered by" in header.inner_text())
@@ -405,6 +459,12 @@ with sync_playwright() as p:
     fi = page.locator(".panel", has_text="Feature importance").inner_text()
     check("feature importance readable (no raw names)", re.search(r"[a-z]+_[a-z]+", fi) is None)
     check("no dropped fields in feature importance", not re.search(r"(?i)\brace\b|phq|job class", fi))
+    calibration = page.locator(".panel", has_text="Calibration:")
+    check("Model Insights shows a calibration curve with ten points",
+          calibration.locator(".calibration-point").count() == 10)
+    check("calibration lists a Brier score for each model", calibration.locator("table.metrics tbody tr").count() == 3)
+    calibration.scroll_into_view_if_needed()
+    calibration.screenshot(path=f"{OUT}/24_calibration.png")
     page.click("button:has-text('Layer 2')")
     page.wait_for_selector("text=Accuracy by timing class")
     per_class = page.locator(".panel", has_text="Accuracy by timing class").locator("table.metrics tbody tr")
@@ -418,6 +478,20 @@ with sync_playwright() as p:
     check("dashboard shows recent assessments", code_b in page.locator(".panel", has_text="Recent assessments").inner_text())
     settle(page)
     page.screenshot(path=f"{OUT}/17_dashboard_with_history.png", full_page=True)
+
+    # --- Reviews due: mark one done ---
+    reviews = page.locator(".panel", has_text="Reviews due")
+    items = reviews.locator(".timeline li")
+    if items.count() > 0:
+        name = items.first.locator(".timeline-item span").inner_text().split(",")[0]
+        reviews.screenshot(path=f"{OUT}/25_reviews_due.png")
+        items.first.locator("button:has-text('Done')").click()
+        page.wait_for_function("""(n) => ![...document.querySelectorAll('.panel-blue .timeline-item span')]
+            .slice(0, 1).some((e) => e.textContent.startsWith(n + ','))""", arg=name, timeout=10000)
+        check("marking a review done takes it off the top of the list",
+              not items.first.inner_text().split("\n")[1].startswith(name + ","))
+    else:
+        check("reviews due panel is empty on an empty database", "No reviews due" in reviews.inner_text())
 
     # --- My profile: opened from the menu under the user's name ---
     page.click(".user-menu-button")
@@ -447,10 +521,20 @@ with sync_playwright() as p:
     rows.first.locator("button:has-text('View')").click()
     page.wait_for_selector("text=Clinician notes")
     body = page.inner_text("body")
+    check("patient sees the plain-language view first",
+          "Your return-to-work estimate" in body and re.search(r"About \d+ in 100", body) is not None
+          and page.locator(".icon-array span").count() == 100)
     check("patient can read the clinician's notes", note in body)
     check("patient cannot edit the notes", page.locator("textarea").count() == 0)
     settle(page)
     page.screenshot(path=f"{OUT}/19_patient_result_detail.png", full_page=True)
+    page.click("button:has-text('See the detailed report')")
+    page.wait_for_selector("text=What drove this prediction")
+    check("patient can open the detailed report, without What if?", page.locator(".what-if").count() == 0)
+    settle(page)
+    page.screenshot(path=f"{OUT}/26_patient_detailed_report.png", full_page=True)
+    page.click("button:has-text('Back to the simple view')")
+    page.wait_for_selector("text=Your return-to-work estimate")
 
     check("no page errors / failed requests (excluding Google Fonts)", len(problems) == 0)
     if problems:

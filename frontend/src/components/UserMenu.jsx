@@ -5,7 +5,7 @@ import { Avatar } from "./Profile.jsx";
 const ROLE_LABELS = { doctor: "Doctor", therapist: "Therapist", patient: "Patient", admin: "Administrator" };
 
 /**
- * The signed-in user in the top bar. Clicking opens a small menu: My profile
+ * The signed-in user at the foot of the sidebar. Clicking opens a small menu: My profile
  * and Log out. Closes on a click outside, Escape, or a choice.
  */
 export default function UserMenu({ user, active, onProfile, onLogout }) {
