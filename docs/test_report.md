@@ -839,8 +839,8 @@ The Random Forest stays deployed as the most accurate model on the test
 set and in cross-validation (54.4% against 53.6%), not because it is
 significantly better. The learning curve, extra-variable and ceiling
 experiments were rerun on the new cohort; their results files in `docs/`
-are updated, and `src/evaluate_era.py` no longer applies, since no test
-patient is injured after 2011.
+are updated. The injury-era check (`src/evaluate_era.py`) was removed,
+since no patient injured after 2011 is left in the data.
 
 **Knock-on change.** NSCISC split "retired" into two codes (8, 9) only in
 the 2010s, so neither is in the new cohort. The API now reads both as the
