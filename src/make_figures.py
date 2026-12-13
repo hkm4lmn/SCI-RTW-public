@@ -1,5 +1,5 @@
 """
-SCI-RTW Predictor: evaluation figures for the report (Chapter 4)
+SCI-RTW Predict: evaluation figures for the report (Chapter 4)
 
 Reads models/layer{1,2}_results.json and models/evaluation_report.json
 (both written by train_models.py) and saves PNG figures to docs/figures/.
@@ -35,7 +35,7 @@ MODEL_LINESTYLES = {"xgboost": "-", "random_forest": "--", "logistic_regression"
 MODEL_MARKERS = {"xgboost": "o", "random_forest": "s", "logistic_regression": "^"}
 
 INK, INK_SECONDARY, INK_MUTED = "#0b0b0b", "#52514e", "#898781"
-GRID, AXIS, SURFACE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
+GRID, AXIS, SURFACE = "#e6e6e6", "#b9b9b9", "#ffffff"
 BLUE = "#2a78d6"
 SEQUENTIAL_BLUE = LinearSegmentedColormap.from_list(
     "seq_blue", ["#eef4fd", "#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"])
@@ -52,27 +52,28 @@ FIELD_LABELS = {
 TIMING_ORDER = ["Year 1", "Year 5", "By Year 10"]
 
 plt.rcParams.update({
-    "font.family": ["Segoe UI", "DejaVu Sans", "sans-serif"], "font.size": 10,
+    "font.family": ["Arial", "DejaVu Sans", "sans-serif"], "font.size": 8,
     "text.color": INK, "axes.labelcolor": INK_SECONDARY, "axes.edgecolor": AXIS,
     "xtick.color": INK_MUTED, "ytick.color": INK_MUTED,
     "xtick.labelcolor": INK_SECONDARY, "ytick.labelcolor": INK_SECONDARY,
     "axes.spines.top": False, "axes.spines.right": False,
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True,
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
-    "axes.titlesize": 11, "axes.titleweight": "bold", "axes.titlelocation": "left",
+    "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left",
+    "axes.labelsize": 8, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5,
     "legend.frameon": False,
 })
 
 
 def save(fig, name):
     path = FIG_DIR / name
-    fig.savefig(path, dpi=200, bbox_inches="tight")
+    fig.savefig(path, dpi=300, bbox_inches="tight", pad_inches=0.04)
     plt.close(fig)
     print("saved", path.relative_to(PROJECT_ROOT))
 
 
 def roc_figure(l1_results, l1_eval):
-    fig, ax = plt.subplots(figsize=(5.6, 5.2))
+    fig, ax = plt.subplots(figsize=(4.2, 4.0))
     ax.plot([0, 1], [0, 1], color=AXIS, linewidth=1, linestyle=":", label="No skill (AUC 0.500)")
     for name in MODEL_ORDER:
         curve = l1_eval["roc_curves"][name]
@@ -81,8 +82,7 @@ def roc_figure(l1_results, l1_eval):
                 linestyle=MODEL_LINESTYLES[name], label=f"{MODEL_LABELS[name]} (AUC {auc:.3f})")
     ax.set(xlim=(0, 1), ylim=(0, 1.005), aspect="equal",
            xlabel="False positive rate (Non-RTW patients predicted RTW)",
-           ylabel="True positive rate (RTW patients predicted RTW)",
-           title="Layer 1: ROC curves on the held-out test set")
+           ylabel="True positive rate (RTW patients predicted RTW)")
     ax.legend(loc="lower right")
     save(fig, "layer1_roc_curves.png")
 
@@ -90,20 +90,20 @@ def roc_figure(l1_results, l1_eval):
 def confusion_figure(results, class_labels, display_order, title, filename):
     """Each row is the true class; cells are shaded by the share of that row."""
     idx = [class_labels.index(c) for c in display_order]
-    fig, axes = plt.subplots(1, 3, figsize=(3.5 * 3 + 0.6, 3.9), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(5.55, 2.3 if len(idx) == 2 else 2.6), sharey=True)
     for ax, name in zip(axes, MODEL_ORDER):
         cm = np.array(results[name]["metrics"]["confusion_matrix"])[np.ix_(idx, idx)]
         share = cm / cm.sum(axis=1, keepdims=True)
         ax.imshow(share, cmap=SEQUENTIAL_BLUE, vmin=0, vmax=1)
         for i in range(len(idx)):
             for j in range(len(idx)):
-                ax.text(j, i, f"{cm[i, j]:,}\n{share[i, j]:.0%}", ha="center", va="center", fontsize=9.5,
+                ax.text(j, i, f"{cm[i, j]:,}\n{share[i, j]:.0%}", ha="center", va="center", fontsize=7.5 if len(idx) == 2 else 7,
                         color="#ffffff" if share[i, j] > 0.55 else INK)
         ax.set_xticks(range(len(idx)), display_order)
         ax.set_yticks(range(len(idx)), display_order)
         ax.set_xlabel("Predicted")
-        ax.set_title(f"{MODEL_LABELS[name]}  ·  accuracy {results[name]['metrics']['accuracy']:.1%}",
-                     fontsize=10, fontweight="normal", color=INK)
+        ax.set_title(f"{MODEL_LABELS[name]}\naccuracy {results[name]['metrics']['accuracy']:.1%}",
+                     fontsize=7.5, fontweight="bold", color=INK, loc="center")
         ax.grid(False)
         ax.tick_params(length=0)
         ax.set_frame_on(False)
@@ -113,15 +113,14 @@ def confusion_figure(results, class_labels, display_order, title, filename):
         ax.grid(which="minor", color=SURFACE, linewidth=2)
         ax.tick_params(which="minor", length=0)
     axes[0].set_ylabel("Actual")
-    fig.suptitle(title, x=0.01, ha="left", fontsize=11, fontweight="bold")
-    fig.tight_layout()
-    fig.text(0.01, -0.04, "Cells show the number of test patients and the share of each actual class (row).",
-             fontsize=8.5, color=INK_SECONDARY)
+    fig.tight_layout(w_pad=0.6)
+    fig.text(0.01, -0.02, "Cells show the number of test patients and the share of each actual class (row).",
+             fontsize=7, color=INK_SECONDARY)
     save(fig, filename)
 
 
 def calibration_figure(l1_eval):
-    fig, ax = plt.subplots(figsize=(5.6, 5.2))
+    fig, ax = plt.subplots(figsize=(4.2, 4.0))
     ax.plot([0, 1], [0, 1], color=AXIS, linewidth=1, linestyle=":", label="Perfect calibration")
     for name in MODEL_ORDER:
         cal = l1_eval["calibration"][name]
@@ -131,8 +130,7 @@ def calibration_figure(l1_eval):
                 label=f"{MODEL_LABELS[name]} (Brier {cal['brier_score']:.3f})")
     ax.set(xlim=(0, 1), ylim=(0, 1), aspect="equal",
            xlabel="Predicted probability of RTW (mean of each tenth of patients)",
-           ylabel="Observed share who returned to work",
-           title="Layer 1: calibration on the held-out test set")
+           ylabel="Observed share who returned to work")
     ax.legend(loc="upper left")
     save(fig, "layer1_calibration.png")
 
@@ -141,16 +139,15 @@ def factor_importance_figure(layer_eval, title, filename):
     fields = layer_eval["factor_importance"]["fields"][::-1]
     values = [max(f["auc_drop_mean"], 0) for f in fields]
     errors = [f["auc_drop_std"] for f in fields]
-    fig, ax = plt.subplots(figsize=(7.2, 0.36 * len(fields) + 1.4))
+    fig, ax = plt.subplots(figsize=(5.4, 0.2 * len(fields) + 0.8))
     ax.barh([FIELD_LABELS[f["field"]] for f in fields], values, xerr=errors, color=BLUE, height=0.62,
             error_kw={"ecolor": INK_SECONDARY, "elinewidth": 1, "capsize": 2})
     for y, (f, v, e) in enumerate(zip(fields, values, errors)):
-        ax.text(v + e + max(values) * 0.015, y, f"{v:.3f}", va="center", fontsize=8.5,
+        ax.text(v + e + max(values) * 0.015, y, f"{v:.3f}", va="center", fontsize=7,
                 color=INK_SECONDARY)
-    ax.set_xlim(0, max(values) * 1.16)
+    ax.set_xlim(0, max(values) * 1.22)
     ax.set_xlabel(f"Drop in ROC-AUC when the field is shuffled (mean of {layer_eval['factor_importance']['repeats']}"
                   " shuffles; bars show ±1 SD)")
-    ax.set_title(title)
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
     save(fig, filename)
@@ -158,26 +155,26 @@ def factor_importance_figure(layer_eval, title, filename):
 
 def accuracy_vs_baseline_figure(results_by_layer, evaluation):
     """Test accuracy with its 95% interval, against the majority-class baseline."""
-    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.3), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(5.5, 2.4), sharey=True)
     titles = {"layer1": "Layer 1: RTW status", "layer2": "Layer 2: RTW timing"}
     for ax, key in zip(axes, ("layer1", "layer2")):
         ev = evaluation[key]
         baseline = ev["majority_baseline"]["accuracy"]
         ax.axvline(baseline, color=INK_MUTED, linewidth=1.2, linestyle="--")
-        ax.text(baseline, len(MODEL_ORDER) - 0.42, f" Always predict\n \"{ev['majority_baseline']['always_predicts']}\""
-                f": {baseline:.1%}", fontsize=8.5, color=INK_SECONDARY, va="top")
+        ax.text(baseline, len(MODEL_ORDER) + 0.25, f" Always predict\n \"{ev['majority_baseline']['always_predicts']}\""
+                f": {baseline:.1%}", fontsize=6.5, color=INK_SECONDARY, va="top")
         for y, name in enumerate(MODEL_ORDER[::-1]):
             acc = results_by_layer[key][name]["metrics"]["accuracy"]
             lo, hi = ev["test_ci"][name]["accuracy"]
             ax.plot([lo, hi], [y, y], color=MODEL_COLORS[name], linewidth=2, solid_capstyle="round")
-            ax.plot(acc, y, marker=MODEL_MARKERS[name], markersize=8, color=MODEL_COLORS[name],
+            ax.plot(acc, y, marker=MODEL_MARKERS[name], markersize=6, color=MODEL_COLORS[name],
                     markeredgecolor=SURFACE, markeredgewidth=1.5)
-            ax.text(hi + 0.004, y, f"{acc:.1%}", va="center", fontsize=9, color=INK)
+            ax.text(hi + 0.004, y, f"{acc:.1%}", va="center", fontsize=7, color=INK)
         ax.set_yticks(range(len(MODEL_ORDER)), [MODEL_LABELS[n] for n in MODEL_ORDER[::-1]])
-        ax.set_ylim(-0.6, len(MODEL_ORDER) - 0.2)
+        ax.set_ylim(-0.6, len(MODEL_ORDER) + 0.3)
         ax.set_xlim(0.48, 0.74)
         ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
-        ax.set_xlabel("Test accuracy (line = 95% bootstrap interval)")
+        ax.set_xlabel("Test accuracy (line = 95% interval)")
         ax.set_title(titles[key])
         ax.grid(axis="y", visible=False)
         ax.tick_params(axis="y", length=0)

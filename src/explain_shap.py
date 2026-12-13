@@ -67,7 +67,7 @@ def grouped_contributions(booster, pre, X):
 
 def summary_figure(shap_by_field, X, order):
     rng = np.random.default_rng(SEED)
-    fig, ax = plt.subplots(figsize=(7.4, 0.42 * len(order) + 1.6))
+    fig, ax = plt.subplots(figsize=(5.4, 0.27 * len(order) + 1.0))
     cmap = plt.get_cmap("coolwarm")
     for y, field in enumerate(order[::-1]):
         vals = shap_by_field[field].to_numpy()
@@ -83,13 +83,12 @@ def summary_figure(shap_by_field, X, order):
     ax.set_yticks(range(len(order)))
     ax.set_yticklabels([FIELD_LABELS[f] for f in order[::-1]])
     ax.set_xlabel("SHAP value (change in log-odds of returning to work)")
-    ax.set_title("Layer 1 (XGBoost): SHAP values for each test patient")
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
     ax.annotate("Each dot is one test patient. Right of 0 = pushes towards RTW.\n"
             "Age and motor score: blue = low value, red = high value. Other fields are categories.",
-                xy=(1, 0), xycoords="axes fraction", xytext=(0, -38), textcoords="offset points",
-                ha="right", va="top", fontsize=8, color=INK_SECONDARY)
+                xy=(1, 0), xycoords="axes fraction", xytext=(0, -30), textcoords="offset points",
+                ha="right", va="top", fontsize=7, color=INK_SECONDARY)
     save(fig, "layer1_shap_summary.png")
 
 
@@ -97,23 +96,22 @@ def example_figure(contrib, base, prob):
     items = sorted(contrib.items(), key=lambda kv: abs(kv[1]))
     labels = [FIELD_LABELS[f] for f, _ in items]
     vals = [v for _, v in items]
-    fig, ax = plt.subplots(figsize=(7.4, 0.36 * len(items) + 1.6))
+    fig, ax = plt.subplots(figsize=(5.2, 0.22 * len(items) + 1.2))
     ax.barh(labels, vals, color=[BLUE if v > 0 else ORANGE for v in vals], height=0.62)
     span = max(abs(v) for v in vals)
     for y, v in enumerate(vals):
         ax.text(v + (span * 0.02 if v >= 0 else -span * 0.02), y, f"{v:+.2f}", va="center",
-                ha="left" if v >= 0 else "right", fontsize=8.5, color=INK_SECONDARY)
+                ha="left" if v >= 0 else "right", fontsize=7, color=INK_SECONDARY)
     ax.set_xlim(-span * 1.25, span * 1.25)
     ax.axvline(0, color=INK_MUTED, linewidth=0.9)
     ax.set_xlabel("SHAP value (change in log-odds of returning to work)")
-    ax.set_title("Layer 1: why the model predicts RTW for one patient")
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
     ax.annotate(f"{EXAMPLE_TEXT}.\nAverage starting point {base:+.2f} log-odds; sum of all bars "
-            f"{sum(vals):+.2f}; final {base + sum(vals):+.2f} log-odds = {prob:.0%} chance of RTW.\n"
+            f"{sum(vals):+.2f};\nfinal {base + sum(vals):+.2f} log-odds = {prob:.0%} chance of RTW. "
             "Blue raises the estimate, orange lowers it.",
-                xy=(0, 0), xycoords="axes fraction", xytext=(0, -38), textcoords="offset points",
-                ha="left", va="top", fontsize=8, color=INK)
+                xy=(0.01, 0), xycoords=("figure fraction", "axes fraction"), xytext=(0, -30), textcoords="offset points",
+                ha="left", va="top", fontsize=7, color=INK)
     save(fig, "layer1_shap_example.png")
 
 

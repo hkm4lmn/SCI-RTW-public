@@ -5,7 +5,7 @@ Chapter 3, Section 3.5.4 (Model Development) and 3.6.1 (Model Evaluation)
 Trains, for each layer:
   - XGBoost             (main model)
   - Random Forest       (comparison model)
-  - Logistic Regression (baseline model)
+  - Logistic Regression (simple comparison model)
 
 Layer 1: binary classification (RTW vs Non-RTW within 10 years)
 Layer 2: multiclass classification (Year 1 / Year 5 / By Year 10),

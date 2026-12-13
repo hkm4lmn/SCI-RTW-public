@@ -111,7 +111,7 @@ explicit `"Unknown"` category rather than dropped, to preserve sample size.
 |---|---|---|---|---|---|
 | XGBoost (main) | 0.654 | 0.549 | 0.676 | 0.606 | 0.724 |
 | Random Forest (comparison) | 0.639 | 0.531 | 0.702 | 0.605 | 0.717 |
-| Logistic Regression (baseline) | 0.653 | 0.546 | 0.695 | 0.611 | 0.719 |
+| Logistic Regression | 0.653 | 0.546 | 0.695 | 0.611 | 0.719 |
 
 **Layer 2 (RTW timing, RTW-positive patients only)**
 
@@ -119,7 +119,7 @@ explicit `"Unknown"` category rather than dropped, to preserve sample size.
 |---|---|---|---|---|---|
 | XGBoost (main) | 0.633 | 0.549 | 0.543 | 0.521 | 0.758 |
 | Random Forest (comparison) | 0.628 | 0.555 | 0.562 | 0.546 | 0.769 |
-| Logistic Regression (baseline) | 0.583 | 0.542 | 0.543 | 0.538 | 0.759 |
+| Logistic Regression | 0.583 | 0.542 | 0.543 | 0.538 | 0.759 |
 
 Top predictors (XGBoost, Layer 1): pre-injury employment status, race,
 education level, missing-depression-score flag.

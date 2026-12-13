@@ -26,7 +26,6 @@ function calibrationReading(curve) {
 
 function modelLabel(name, active) {
   if (name === active) return `${MODEL_NAMES[name]} (deployed)`;
-  if (name === "logistic_regression") return "Logistic Regression (baseline)";
   return MODEL_NAMES[name] || name;
 }
 
