@@ -13,7 +13,8 @@ export const STEPS = [
     label: "Demographics",
     fields: [
       { name: "sex", label: "Biological sex", type: "select", required: true },
-      { name: "age_at_injury", label: "Age at injury", type: "number", required: true, min: 0, max: 110 },
+      { name: "age_at_injury", label: "Age at injury", type: "number", required: true, min: 15, max: 80,
+        hint: "15–80. Few patients in the data were over 75, so any age above 75 is treated as 75." },
       { name: "education_level", label: "Highest education level", type: "select", required: true },
       { name: "marital_status", label: "Marital status", type: "select", required: true },
       // veteran_status (U.S. military) is a model input but is not asked:

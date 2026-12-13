@@ -250,7 +250,7 @@ def test_unrecognised_category_value_rejected(field, value):
 
 
 @pytest.mark.parametrize("field,value", [
-    ("age_at_injury", -5), ("age_at_injury", 500),
+    ("age_at_injury", -5), ("age_at_injury", 14), ("age_at_injury", 81), ("age_at_injury", 500),
     ("asia_motor_total_discharge", -1), ("asia_motor_total_discharge", 900),
 ])
 def test_out_of_range_number_rejected(field, value):
@@ -260,11 +260,22 @@ def test_out_of_range_number_rejected(field, value):
 
 
 @pytest.mark.parametrize("field,value", [
-    ("age_at_injury", 0), ("age_at_injury", 110),
+    ("age_at_injury", 15), ("age_at_injury", 80),
     ("asia_motor_total_discharge", 0), ("asia_motor_total_discharge", 100),
 ])
 def test_number_at_range_limit_accepted(field, value):
     assert client.post("/predict", json=dict(RTW_LIKELY, **{field: value})).status_code == 200
+
+
+def test_ages_above_cap_treated_as_cap():
+    """Ages over 75 are rare in the data; the model treats them all as 75,
+    the cap the training data used, so 80 cannot score higher than 75."""
+    sys.path.insert(0, os.path.join(ROOT, "src"))
+    import data_pipeline
+    assert m.AGE_CAP == data_pipeline.AGE_CAP
+    probs = [client.post("/predict", json=dict(RTW_LIKELY, age_at_injury=a)).json()["rtw_probability"]
+             for a in (75, 78, 80)]
+    assert probs[0] == probs[1] == probs[2]
 
 
 def test_no_unknown_or_sentinel_codes_in_category_options():

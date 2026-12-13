@@ -168,6 +168,10 @@ if "confidence_bands" not in EVALUATION.get("layer1", {}):
 CONFIDENCE_BANDS = EVALUATION["layer1"]["confidence_bands"]
 
 NUMERIC_COLS = ["age_at_injury", "asia_motor_total_discharge"]
+# Ages accepted on the form, and the age above which the model treats every
+# patient as AGE_CAP (the same cap as AGE_CAP in src/data_pipeline.py, which
+# explains why).
+AGE_MIN, AGE_MAX, AGE_CAP = 15, 80, 75
 
 # Later "retired" codes read as the single code the model was trained on.
 RETIRED_CODES = {"8.0": "5.0", "9.0": "5.0"}
@@ -211,7 +215,8 @@ def field_of(feature_name: str) -> str:
 class PatientInput(BaseModel):
     # Demographics
     sex: str
-    age_at_injury: float = Field(ge=0, le=110, allow_inf_nan=False)
+    # The cohort's patients were 15 to 88 at injury, with few over 75.
+    age_at_injury: float = Field(ge=AGE_MIN, le=AGE_MAX, allow_inf_nan=False)
     education_level: str
     marital_status: str
     veteran_status: Optional[str] = None
@@ -255,6 +260,7 @@ def build_feature_row(patient: PatientInput) -> pd.DataFrame:
 
     if row["asia_motor_total_discharge"] is None:
         row["asia_motor_total_discharge"] = IMPUTATION_MODES["numeric"]["asia_motor_total_discharge"]
+    row["age_at_injury"] = min(row["age_at_injury"], AGE_CAP)
 
     df = pd.DataFrame([row])
     for c in CATEGORICAL_COLS:

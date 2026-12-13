@@ -14,10 +14,10 @@ in §3 are from round two. They are kept as history.
 
 | Suite | Scope | Result |
 |---|---|---|
-| `tests/test_api.py` | 54 automated API tests: prediction, validation, model report, confidence level, suggested considerations, deployed model per layer (pytest) | **54 / 54 pass** |
-| `tests/test_auth_records.py` | 36 automated tests: login, roles, user accounts, patient profiles, saved history and its paging, model version, database upgrade (pytest) | **36 / 36 pass** |
+| `tests/test_api.py` | 61 automated API tests: prediction, validation, model report, confidence level, suggested considerations, deployed model per layer, age limits (pytest) | **61 / 61 pass** |
+| `tests/test_auth_records.py` | 44 automated tests: login, roles, user accounts, patient profiles, saved history and its paging, model version, database upgrade (pytest) | **44 / 44 pass** |
 | `tests/test_security.py` | 15 automated tests: sign-in lockout, forced change of the default password, session revocation, audit log, browser-facing headers (pytest) | **15 / 15 pass** |
-| `tests/ui_walkthrough.py` | 69 checks driving the real React UI in headless Chromium, as administrator, doctor and patient | **69 / 69 pass** |
+| `tests/ui_walkthrough.py` | 86 checks driving the real React UI in headless Chromium, as administrator, doctor and patient | **86 / 86 pass** |
 | Regression check | 400 held-out patients pushed through the live HTTP path | within the expected range of the accuracy reported at training (see §3.4 for why this check exists) |
 
 Run them yourself:
@@ -857,3 +857,42 @@ Checked by two new tests: `test_living_with_partner_is_not_a_shortcut_to_rtw`
 and `test_later_retired_codes_read_as_retired`. `docs/subgroup_results.json`
 was regenerated; the earlier models and processed data are kept outside
 the repository.
+
+### 6.14 Ages above 75 treated as 75
+
+**Problem.** Older patients got a higher RTW estimate, even at ages no
+one in the data had. Only about 50 patients in the cohort were older than
+75 at injury, and 8 of the 9 training patients older than 80 were RTW
+(13 of the 25 RTW patients older than 75 count as RTW only through
+code 10, "Other, unclassified"). The tree models
+learned this from so few patients: averaged over the test patients, the
+XGBoost estimate rose from 46% at age 75 to 66% at 80 and stayed at 68%
+up to 110, the form's old upper limit. Trees cannot extrapolate, so every
+age above the oldest patient (88) got the same high estimate.
+
+**Fix.** `src/data_pipeline.py` caps age at injury at `AGE_CAP = 75`
+after the median fill, and `api/main.py` applies the same cap to new
+patients. The form and the API accept ages 15–80 only. All models were
+retrained with the same split, seed and tuning, and every experiment
+was rerun.
+
+| | Before | After |
+|---|---|---|
+| Layer 1 XGBoost: accuracy | 66.8% | 67.2% |
+| Layer 1 XGBoost: ROC-AUC | 0.735 | 0.735 |
+| Layer 1 XGBoost: cross-validation | 64.2% | 64.2% |
+| Layer 1 XGBoost: Brier score | 0.209 | 0.209 |
+| Layer 2 Random Forest: accuracy | 53.2% | 53.4% (= baseline) |
+| Mean Layer 1 estimate, age 80 / 110 | 66% / 68% | 52% / 52% (same as 75) |
+
+McNemar (Holm-adjusted): XGBoost vs Logistic Regression p = 0.40, XGBoost
+beats Random Forest (p = 0.010), all beat the baseline (p < 1e-30).
+Layer 2: no model differs from always answering "Year 1" (p = 0.25-1.0).
+The ten random 80:20 splits still average 65.1%, so the deployed split
+(67.2%) is about 2.1 points easier than average.
+
+Checked by `test_ages_above_cap_treated_as_cap` (the API and the pipeline
+use the same cap; ages 75, 78 and 80 give the same probability) and by
+the updated range tests (14 and 81 refused, 15 and 80 accepted). Test
+totals: 120 backend tests and 86 walkthrough checks, all passing. The
+earlier models and processed data are kept outside the repository.

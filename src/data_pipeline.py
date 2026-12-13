@@ -86,6 +86,12 @@ os.makedirs(OUT_DIR, exist_ok=True)
 RANDOM_STATE = 42
 HORIZON_YEARS = 10
 DATA_END_YEAR = 2021  # last year covered by the NSCISC 2021 public release
+# Ages above AGE_CAP are treated as AGE_CAP. Only about 50 patients were older,
+# and the 9 training patients older than 80 (8 of them RTW) made the tree models give every
+# age from 80 up -- even 110, beyond the oldest patient -- a much higher
+# estimate. Capping removed this without changing accuracy. api/main.py
+# applies the same cap to new patients.
+AGE_CAP = 75
 LABEL_MODE = "fixed_horizon"  # "fixed_horizon" (default/fixed) or "any_followup" (original, biased)
 
 # ----------------------------------------------------------------------------
@@ -359,7 +365,7 @@ def main():
     # on the form. It is the median of the recorded scores, and it is not
     # filled in here.
     numeric_medians = {c: float(df[c].median()) for c in ["age_at_injury", MOTOR_SCORE]}
-    df["age_at_injury"] = df["age_at_injury"].fillna(numeric_medians["age_at_injury"])
+    df["age_at_injury"] = df["age_at_injury"].fillna(numeric_medians["age_at_injury"]).clip(upper=AGE_CAP)
     motor_score_recorded = int(df[MOTOR_SCORE].notna().sum())
 
     cat_cols_final = [FRIENDLY_NAMES.get(c, c) for c in CATEGORICAL_COLS]

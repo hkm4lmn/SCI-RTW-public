@@ -4,22 +4,22 @@
   "units": "log-odds of RTW",
   "n_test_patients": 3051,
   "base_value_log_odds": 0.0041,
-  "additivity_max_error": 2.624341050250223e-06,
+  "additivity_max_error": 2.6602692742017098e-06,
   "mean_abs_shap_by_field": {
-    "education_level": 0.2896,
-    "pre_injury_employment_status": 0.1886,
-    "injury_completeness_discharge": 0.141,
-    "aisgrade_discharge": 0.138,
-    "injury_cause": 0.1281,
-    "age_at_injury": 0.0845,
-    "asia_motor_total_discharge": 0.0829,
-    "neuro_level_discharge": 0.0811,
-    "work_related_injury": 0.0399,
-    "associated_injury": 0.0391,
-    "marital_status": 0.0337,
-    "vertebral_injury_level": 0.0259,
-    "sex": 0.0247,
-    "veteran_status": 0.0084
+    "education_level": 0.2888,
+    "pre_injury_employment_status": 0.1895,
+    "injury_completeness_discharge": 0.1397,
+    "aisgrade_discharge": 0.1359,
+    "injury_cause": 0.1297,
+    "age_at_injury": 0.0843,
+    "neuro_level_discharge": 0.0837,
+    "asia_motor_total_discharge": 0.083,
+    "work_related_injury": 0.0388,
+    "associated_injury": 0.038,
+    "marital_status": 0.037,
+    "sex": 0.0262,
+    "vertebral_injury_level": 0.0257,
+    "veteran_status": 0.0087
   },
   "rank_shap": [
     "education_level",
@@ -28,13 +28,13 @@
     "aisgrade_discharge",
     "injury_cause",
     "age_at_injury",
-    "asia_motor_total_discharge",
     "neuro_level_discharge",
+    "asia_motor_total_discharge",
     "work_related_injury",
     "associated_injury",
     "marital_status",
-    "vertebral_injury_level",
     "sex",
+    "vertebral_injury_level",
     "veteran_status"
   ],
   "rank_permutation_importance": [
@@ -53,68 +53,68 @@
     "veteran_status",
     "sex"
   ],
-  "spearman_rank_correlation_shap_vs_permutation": 0.947,
+  "spearman_rank_correlation_shap_vs_permutation": 0.925,
   "numeric_value_vs_shap_spearman": {
-    "age_at_injury": 0.428,
-    "asia_motor_total_discharge": 0.178
+    "age_at_injury": 0.438,
+    "asia_motor_total_discharge": 0.156
   },
   "mean_shap_by_band": {
     "age_at_injury": {
       "under 25": {
         "n": 1229,
-        "mean_shap": -0.038
+        "mean_shap": -0.041
       },
       "25-44": {
         "n": 1251,
-        "mean_shap": 0.012
+        "mean_shap": 0.018
       },
       "45-59": {
         "n": 426,
-        "mean_shap": 0.145
+        "mean_shap": 0.141
       },
       "60+": {
         "n": 145,
-        "mean_shap": -0.202
+        "mean_shap": -0.217
       }
     },
     "asia_motor_total_discharge": {
       "0-25": {
         "n": 658,
-        "mean_shap": -0.044
+        "mean_shap": -0.043
       },
       "26-50": {
         "n": 1194,
-        "mean_shap": -0.044
+        "mean_shap": -0.042
       },
       "51-75": {
         "n": 615,
-        "mean_shap": -0.059
+        "mean_shap": -0.056
       },
       "76-100": {
         "n": 584,
-        "mean_shap": 0.095
+        "mean_shap": 0.091
       }
     }
   },
   "example_patient": {
     "description": "Invented example: female, 34, bachelor's degree, married, working before injury, fall, L2, AIS D, motor score 90",
-    "predicted_rtw_probability": 0.8916,
+    "predicted_rtw_probability": 0.8891,
     "base_value_log_odds": 0.0041,
     "shap_by_field": {
-      "education_level": 0.8639,
-      "asia_motor_total_discharge": 0.4257,
-      "aisgrade_discharge": 0.3886,
-      "pre_injury_employment_status": 0.1932,
-      "injury_completeness_discharge": 0.164,
-      "neuro_level_discharge": 0.1566,
-      "sex": -0.1019,
+      "education_level": 0.8603,
+      "asia_motor_total_discharge": 0.4199,
+      "aisgrade_discharge": 0.3975,
+      "pre_injury_employment_status": 0.1934,
+      "injury_completeness_discharge": 0.1607,
+      "neuro_level_discharge": 0.1444,
+      "sex": -0.1111,
       "age_at_injury": 0.0425,
-      "marital_status": -0.0241,
-      "work_related_injury": 0.024,
-      "associated_injury": -0.0223,
+      "marital_status": -0.0265,
+      "work_related_injury": 0.0221,
+      "associated_injury": -0.0218,
+      "injury_cause": 0.0124,
       "vertebral_injury_level": -0.0117,
-      "injury_cause": 0.0091,
-      "veteran_status": -0.0047
+      "veteran_status": -0.0051
     }
   }
 }
