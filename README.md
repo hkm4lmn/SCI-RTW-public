@@ -27,18 +27,21 @@ held-out 20%.
 
 | | XGBoost (deployed) | Random Forest | Logistic Regression | Always guess the majority |
 |---|---|---|---|---|
-| Return to work, yes or no: accuracy | 66.8% | 65.4% | 66.6% | 50.9% |
-| Return to work, yes or no: ROC-AUC | 0.735 | 0.728 | 0.725 | 0.5 |
-| Timing (Year 1 / 5 / 10): accuracy | 52.0% | 53.2% | 51.6% | 53.4% |
+| Return to work, yes or no: accuracy | 67.2% | 65.6% | 66.7% | 50.9% |
+| Return to work, yes or no: ROC-AUC | 0.735 | 0.727 | 0.725 | 0.5 |
+| Timing (Year 1 / 5 / 10): accuracy | 52.8% | 53.4% | 51.6% | 53.4% |
 
 - All three algorithms clearly beat guessing on the yes/no question (by
-  15 to 16 points) and are within 1.5 points of each other.
-- Predictions far from 50% are much more reliable: 88% correct at the
-  "High" confidence level against 58% at "Low".
+  15 to 16 points) and are within 2 points of each other.
+- Predictions far from 50% are much more reliable: 86% correct at the
+  "High" confidence level against 59% at "Low".
 - **Uneven across groups.** The model leans heavily on education. Of the
   patients without a high school diploma who did return to work it
   identified 21%, and of those with education beyond high school who did
-  not, 23%.
+  not, 24%.
+- **Ages above 75 are treated as 75.** Too few older patients were in the
+  data to learn from, and the tree models gave every age above 80 the same
+  high estimate. See `docs/test_report.md`, section 6.14.
 - **Recent injuries left out on purpose.** Patients injured after 2011
   could not yet have had a 10-year follow-up, so only those who had already
   returned to work were in the data; including them made anything typical
@@ -375,11 +378,11 @@ Things to know about the hosted copy:
 ## 9. Tests
 
 ```bash
-# API tests (no servers needed, uses a temporary database): 107 tests
+# API tests (no servers needed, uses a temporary database): 120 tests
 pip install pytest httpx
 python -m pytest tests -v
 
-# UI walkthrough (headless browser, 69 checks): needs API on :8000 and frontend on :5173.
+# UI walkthrough (headless browser, 86 checks): needs API on :8000 and frontend on :5173.
 # Creates accounts and patient profiles in whichever database the API is using. If the
 # administrator is still on the default password it changes it to "walkthrough-admin1"
 # (set WALK_ADMIN_NEW_PASSWORD to choose another).
@@ -401,8 +404,8 @@ two codings of AIS grade (old Frankel numbers and AIS letters) were merged
 because the coding itself gave away the injury era (§6.7), and a missing
 ASIA motor score is now filled with a random recorded score instead of the
 median, which had made a score of exactly 50 a marker of an older record
-(§6.8). Current Layer 1 performance: ~68% accuracy, 0.74 AUC, against a 54%
-majority-class reference; the three algorithms are within one point of
+(§6.8). Current Layer 1 performance: ~67% accuracy, 0.735 AUC, against a 51%
+majority-class reference; the three algorithms are within two points of
 each other.
 Layer 2 (timing) is weak: no model beats always predicting "Year 1" on
 accuracy, which the report should present as a limitation.
